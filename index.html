@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>회의 일정 조사</title>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#eef2f8;--paper:#fff;--ink:#14213d;--mute:#5b6782;--line:#dde4ef;--blue:#004191;--blue2:#e3ecf8;--yes:#0b7a53;--yesb:#d9f3e8;--may:#b26a00;--mayb:#fff0d6;--no:#9aa5b8;--acc:#ff6b4a}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1424;--paper:#13203a;--ink:#e8eef9;--mute:#9fb0cc;--line:#24365a;--blue2:#1b3260;--yes:#3fd49b;--yesb:#123d31;--may:#ffc15c;--mayb:#3f3115;--no:#5a6a86}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:hidden}
+.top{background:var(--blue);color:#fff;padding:20px max(5vw,16px) 84px}
+.in{max-width:960px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;opacity:.92}
+.brand svg{width:24px;height:24px;flex:none}
+.brand .sp{flex:1}
+.top h1{font-size:clamp(26px,4.4vw,40px);line-height:1.15;margin:16px 0 6px;font-weight:700;text-wrap:balance}
+.top p{margin:0;opacity:.85;max-width:64ch}
+.main{max-width:960px;margin:-60px auto 0;padding:0 max(5vw,16px) 56px}
+.card{background:var(--paper);border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 1px 2px rgba(0,30,80,.06),0 12px 32px -12px rgba(0,30,80,.2);margin-bottom:18px}
+h2{font-size:19px;margin:0 0 12px;line-height:1.3}
+.sub{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+button{font:inherit;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.sm{min-height:36px;font-size:13px;padding:0 12px}
+.ghost{background:transparent}
+.lang{white-space:nowrap;flex:none;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff;min-height:34px;font-size:13px;padding:0 12px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input,textarea,select{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);color:var(--ink);min-height:44px}
+textarea{min-height:84px;resize:vertical}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.slotadd{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.slotadd label{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:flex;align-items:center;gap:4px;background:var(--blue2);border-radius:999px;padding:3px 4px 3px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+.chip button{min-height:30px;width:30px;padding:0;border:0;background:transparent;border-radius:50%;color:var(--mute)}
+.list{display:grid;gap:12px}
+.pitem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;text-align:start;font-weight:400;width:100%}
+.pitem:hover{border-color:var(--blue)}
+.cal{width:54px;border-radius:10px;overflow:hidden;text-align:center;border:1px solid var(--line)}
+.cal b{display:block;background:var(--acc);color:#fff;font-size:12px;padding:2px 0}
+.cal span{display:block;font-size:21px;font-weight:700;padding:2px 0 4px}
+.pitem h3{margin:0;font-size:17px}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--blue2);white-space:nowrap}
+.tag.ok{background:var(--yesb);color:var(--yes)}.tag.off{background:var(--line);color:var(--mute)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mute);font-size:14px;margin-top:4px}
+.resp{display:grid;gap:10px}
+.rs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.when{font-weight:700;white-space:nowrap}.when small{font-weight:500;color:var(--mute);margin-left:8px;font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:70px;font-size:14px;padding:0 10px;background:transparent}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:disabled{opacity:1}.seg button:disabled:not(.on2):not(.on1):not(.on0){color:var(--no)}input:disabled{background:var(--bg);color:var(--mute)}
+.seg .on2{background:var(--yesb);color:var(--yes)}.seg .on1{background:var(--mayb);color:var(--may)}.seg .on0{background:var(--line)}
+.bars{display:grid;gap:14px}
+.bar .lab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px;margin-bottom:6px}
+.bar .lab b{white-space:nowrap;font-size:14px}
+.track{height:14px;border-radius:7px;background:var(--line);display:flex;overflow:hidden}
+.track i{display:block;height:100%;transition:width .5s ease}
+.best .when::after{content:attr(data-best);margin-left:8px;font-size:12px;color:#fff;background:var(--acc);padding:1px 7px;border-radius:5px;vertical-align:2px}
+.final{background:var(--yesb);color:var(--yes);border-radius:12px;padding:14px 16px;font-weight:700;margin-bottom:14px}
+.final.off{background:var(--line);color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th:first-child,td:first-child{text-align:start;position:sticky;left:0;background:var(--paper)}
+th{font-weight:600;color:var(--mute);font-size:13px}
+.m2{color:var(--yes);font-weight:700}.m1{color:var(--may);font-weight:700}.m0{color:var(--no)}
+td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min-width:160px}
+.me td{background:var(--blue2)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
+.inv td{text-align:start}
+.st{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.st.r{background:var(--yesb);color:var(--yes)}.st.s{background:var(--blue2)}.st.n{background:var(--line);color:var(--mute)}
+.panel{border:1px dashed var(--line);border-radius:12px;padding:14px;margin-top:14px}
+.empty{text-align:center;padding:32px 10px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
+.toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:8}
+.modal.show{display:flex}
+.modal .card{max-width:560px;width:100%;margin:0}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--yes);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}.live::before{animation:none}}
+@media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}.slotadd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slotadd .d,.slotadd button{grid-column:1/-1}.rs{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;min-width:0}.pitem{grid-template-columns:auto minmax(0,1fr)}.pitem .tag{grid-column:2;justify-self:start}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="brand"><svg viewBox="0 0 26 26" fill="none"><rect x="2" y="4" width="22" height="20" rx="4" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="1.6"/><path d="M2 10h22" stroke="#fff" stroke-width="1.6"/><path d="M8 2v4M18 2v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 16.5l3 3 6-6" stroke="#ff6b4a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="org">KAIST 국제협력팀</span><span class="sp"></span><span id="topx"></span></div>
+  <h1 id="ttl">회의 일정 조사</h1>
+  <p id="lead"></p>
+</div></header>
+<main class="main" id="app"><div class="card empty">불러오는 중…</div></main>
+<div class="modal" id="modal"><div class="card" id="mbody"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>const EXEC = 'https://script.google.com/macros/s/AKfycbxXGKH3Z24HrE0aZVwoTejfpbPTVVcujnKBg3_-Wg4R_qNCVfvxf_A5fpRyw4qNjTjwgw/exec';
+const BOOT = (() => { const q = new URLSearchParams(location.search); const t = (q.get('t') || '').slice(0, 64), k = q.get('admin') || ''; return t ? { mode: 'respond', token: t } : k ? { mode: 'admin', key: k } : { mode: 'invalid' }; })();</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api = async (fn, ...a) => { let r; try { const res = await fetch(EXEC, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }) }); r = await res.json(); } catch (e) { throw new Error('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); } if (r.err) throw new Error(r.err); return r.ok; };
+const errMsg = e => String((e && e.message) || e || '').replace(/^Error:\s*/, '');
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); };
+const DK = '일월화수목금토', DE = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], ME = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pd = d => { const [y,m,dd] = String(d).split('-').map(Number); return { y, m, d: dd, w: new Date(y, m-1, dd).getDay() }; };
+const fD = (d, L) => { const p = pd(d); return L === 'en' ? `${DE[p.w]}, ${ME[p.m-1]} ${p.d}` : `${p.m}. ${p.d}.(${DK[p.w]})`; };
+const fFull = (d, L) => { const p = pd(d); return L === 'en' ? `${DE[p.w]}, ${ME[p.m-1]} ${p.d}, ${p.y}` : `${p.y}. ${p.m}. ${p.d}.(${DK[p.w]})`; };
+const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; };
+const head = (t, l) => { $('#ttl').textContent = t; $('#lead').textContent = l || ''; };
+function modal(html) { $('#mbody').innerHTML = html; $('#modal').classList.add('show'); }
+function closeModal() { $('#modal').classList.remove('show'); }
+async function copy(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg); }
+  catch (e) { modal(`<h2>복사하기</h2><p class="sub">아래 내용을 선택해 복사하세요.</p><textarea id="cpbox" readonly style="min-height:120px">${esc(text)}</textarea><div class="row" style="margin-top:12px"><span class="sp"></span><button data-act="close">닫기</button></div>`); const b = $('#cpbox'); b.focus(); b.select(); }
+}
+
+const T = {
+  ko: { yes:'가능', may:'조율 가능', no:'불가', mine:'내 응답', pick:'시간대마다 가능 여부를 골라 주세요.', edit:'이미 제출한 응답을 수정할 수 있습니다.', note:'의견 (선택)',
+    noteph:'예: 화요일은 오후 3시 이후만 가능합니다', submit:'응답 제출', update:'응답 수정', saved:'응답이 저장되었습니다. 감사합니다.', results:'실시간 응답 현황',
+    resp:n=>`응답 ${n}명`, of:(a,b)=>`${b}명 중 ${a}명 응답`, best:'최다', who:'응답자', cmt:'의견', none:'아직 응답이 없습니다. 응답이 들어오면 바로 표시됩니다.',
+    place:'장소', dl:'응답 마감', confirmed:'확정된 일정', closed:'응답이 마감되었습니다.', empty:'하나 이상의 시간대에 응답해 주세요.', you:'(나)', live:'자동 갱신 중',
+    invalid:'링크가 올바르지 않습니다. 받으신 메일의 링크를 다시 확인해 주세요.', hi:n=>`${n}님, 가능한 시간을 알려 주세요.`, lead:'로그인 없이 응답할 수 있으며, 다시 열면 수정할 수 있습니다.',
+    unsel:'미선택', fail:'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.', closedErr:'응답이 마감되어 저장하지 못했습니다.', unsaved:'저장되지 않은 변경 사항이 있습니다.', save:'응답 저장', editBtn:'응답 수정', cancel:'취소', done:'제출한 응답입니다. 바꾸려면 ‘응답 수정’을 누르세요.' },
+  en: { yes:'Available', may:'If needed', no:'Unavailable', mine:'Your availability', pick:'Please choose for each time slot.', edit:'You can update your earlier reply.', note:'Comment (optional)',
+    noteph:'e.g. On Tuesday I am free only after 3 pm', submit:'Submit', update:'Update reply', saved:'Your reply has been saved. Thank you.', results:'Live results',
+    resp:n=>`${n} ${n===1?'reply':'replies'}`, of:(a,b)=>`${a} of ${b} replied`, best:'Top', who:'Name', cmt:'Comment', none:'No replies yet. They will appear here as they come in.',
+    place:'Venue', dl:'Reply by', confirmed:'Confirmed time', closed:'This poll is closed.', empty:'Please answer at least one time slot.', you:'(you)', live:'Live',
+    invalid:'This link is not valid. Please check the link in your email.', hi:n=>`${n}, please share your availability.`, lead:'No sign-in needed. Open the link again to change your reply.',
+    unsel:'No answer', fail:'Could not save. Please try again shortly.', closedErr:'The poll has closed, so your reply was not saved.', unsaved:'You have unsaved changes.', save:'Save reply', editBtn:'Edit reply', cancel:'Cancel', done:'This is your saved reply. Click “Edit reply” to change it.' }
+};
+
+/* ── 공통: 집계 화면 ── */
+function results(d, L, admin) {
+  const t = T[L], slots = d.slots, rs = d.board, n = rs.length;
+  const c = slots.map(s => { let y = 0, m = 0; rs.forEach(r => { const v = r.answers[s.id]; if (v === 2) y++; else if (v === 1) m++; }); return { s, y, m, sc: y * 2 + m }; });
+  const max = Math.max(0, ...c.map(x => x.sc)), fin = d.poll.finalSlot;
+  const bars = c.map(x => `<div class="bar ${x.sc === max && max > 0 && !fin ? 'best' : ''}">
+    <div class="lab"><span class="when" data-best="${esc(t.best)}">${esc(fD(x.s.date, L))}<small>${esc(x.s.start)}–${esc(x.s.end)}</small></span><b>${esc(t.yes)} ${x.y} · ${esc(t.may)} ${x.m}</b></div>
+    <div class="track"><i style="width:${x.y / Math.max(n,1) * 100}%;background:var(--yes)"></i><i style="width:${x.m / Math.max(n,1) * 100}%;background:var(--may)"></i></div>
+    ${admin && d.poll.status !== 'final' ? `<div style="margin-top:6px"><button class="ghost sm" data-act="fin" data-id="${esc(x.s.id)}">이 시간으로 확정</button></div>` : ''}</div>`).join('');
+  const mk = v => v === 2 ? '<span class="m2">●</span>' : v === 1 ? '<span class="m1">▲</span>' : v === 0 ? '<span class="m0">✕</span>' : '<span class="m0">–</span>';
+  const grid = n ? `<div class="scroll" style="margin-top:22px"><table><thead><tr><th>${esc(t.who)}</th>${slots.map(s => `<th>${esc(fD(s.date, L))}<br>${esc(s.start)}</th>`).join('')}<th>${esc(t.cmt)}</th></tr></thead>
+    <tbody>${rs.map(r => `<tr class="${r.isMe ? 'me' : ''}"><td><b>${esc(r.name)}</b>${r.isMe ? ` <span class="sub">${esc(t.you)}</span>` : ''}</td>${slots.map(s => `<td>${mk(r.answers[s.id])}</td>`).join('')}<td class="note">${esc(r.comment)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="legend"><span class="m2">● ${esc(t.yes)}</span><span class="m1">▲ ${esc(t.may)}</span><span>✕ ${esc(t.no)} · – ${esc(t.unsel)}</span></div>`
+    : `<div class="empty">${esc(t.none)}</div>`;
+  return `<section class="card"><div class="row"><h2 style="margin:0">${esc(t.results)}</h2><span class="sp"></span><span class="live">${esc(t.live)}</span><span class="sub">${esc(d.invited ? t.of(n, d.invited) : t.resp(n))}</span></div>
+    <div class="bars" style="margin-top:18px">${bars}</div>${grid}</section>`;
+}
+function infoCard(d, L) {
+  const t = T[L], p = d.poll, fin = p.finalSlot && d.slots.find(s => s.id === p.finalSlot);
+  if (!fin && p.status === 'open' && !p.place && !p.deadline && !p.desc) return '';
+  return `<section class="card">${fin ? `<div class="final">${esc(t.confirmed)} · ${esc(fFull(fin.date, L))} ${esc(fin.start)}–${esc(fin.end)}</div>` : p.status === 'closed' ? `<div class="final off">${esc(t.closed)}</div>` : ''}
+    <div class="meta" style="margin-top:0">${p.place ? `<span>${esc(t.place)} · ${esc(p.place)}</span>` : ''}${p.deadline ? `<span>${esc(t.dl)} · ${esc(fFull(p.deadline, L))}</span>` : ''}</div>
+    ${p.desc ? `<p style="white-space:pre-wrap;margin:12px 0 0">${esc(p.desc)}</p>` : ''}</section>`;
+}
+
+/* ── 참석자 화면 ── */
+const R = { d: null, sel: {}, note: '', dirty: false, L: 'ko', busy: false, editing: false };
+function guessLang() { try { const s = localStorage.getItem('mp-lang'); if (s) return s; } catch (e) {} return /^ko/i.test(navigator.language || 'ko') ? 'ko' : 'en'; }
+function renderRespond() {
+  const d = R.d, L = R.L, t = T[L];
+  $('#topx').innerHTML = `<button class="lang" data-act="lang">${L === 'ko' ? 'English' : '한국어'}</button>`;
+  document.documentElement.lang = L;
+  if (!d) return;
+  head(d.poll.title, d.poll.purpose || '');
+  const open = d.poll.status === 'open';
+  const ed = !d.me || R.editing, dis = ed ? '' : ' disabled';
+  const form = open ? `<section class="card"><h2>${esc(d.myName ? t.hi(d.myName) : t.mine)}</h2><p class="sub" style="margin-top:-6px">${esc(!ed ? t.done : d.me ? t.pick + ' ' + t.edit : t.pick + ' ' + t.lead)}</p>
+    <div class="resp">${d.slots.map(s => { const v = R.sel[s.id]; return `<div class="rs"><div class="when">${esc(fD(s.date, L))}<small>${esc(s.start)}–${esc(s.end)}</small></div>
+      <div class="seg" role="group"><button data-act="v" data-id="${esc(s.id)}" data-v="2" class="${v === 2 ? 'on2' : ''}" aria-pressed="${v === 2}"${dis}>${esc(t.yes)}</button><button data-act="v" data-id="${esc(s.id)}" data-v="1" class="${v === 1 ? 'on1' : ''}" aria-pressed="${v === 1}"${dis}>${esc(t.may)}</button><button data-act="v" data-id="${esc(s.id)}" data-v="0" class="${v === 0 ? 'on0' : ''}" aria-pressed="${v === 0}"${dis}>${esc(t.no)}</button></div></div>`; }).join('')}</div>
+    <label for="note">${esc(t.note)}</label><input id="note" maxlength="300" value="${esc(R.note)}" placeholder="${esc(t.noteph)}"${dis}>
+    <div class="row" style="margin-top:16px"><span class="sub">${R.dirty && d.me ? esc(t.unsaved) : ''}</span><span class="sp"></span>${ed ? `${d.me ? `<button data-act="cancel">${esc(t.cancel)}</button>` : ''}<button class="pri" data-act="save" ${R.busy ? 'disabled' : ''}>${esc(t.save)}</button>` : `<button class="pri" data-act="edit">${esc(t.editBtn)}</button>`}</div></section>` : '';
+  $('#app').innerHTML = infoCard(d, L) + form + results(d, L, false);
+}
+async function loadRespond(first) {
+  try {
+    const d = await api('apiRespondGet', BOOT.token);
+    R.d = d;
+    if (first || !R.dirty) { R.sel = d.me ? { ...d.me.answers } : {}; R.note = d.me ? d.me.comment || '' : ''; if (first && d.me && d.me.lang) R.L = d.me.lang; }
+    $('#org').textContent = R.L === 'en' ? d.org.en : d.org.ko;
+    if (first || !document.activeElement || document.activeElement.id !== 'note') renderRespond();
+  } catch (e) {
+    if (first) { head(T[R.L].invalid.split('.')[0], ''); $('#app').innerHTML = `<div class="card empty">${esc(T[R.L].invalid)}</div>`; }
+  }
+}
+
+/* ── 주최자 화면 ── */
+const A = { view: 'list', list: [], d: null, pid: '', draft: { slots: [] }, fin: '', busy: false };
+const st = i => i.respondedAt ? '<span class="st r">응답 완료</span>' : i.invitedAt ? '<span class="st s">발송함</span>' : '<span class="st n">미발송</span>';
+async function adminGo(view, pid) {
+  A.view = view; A.pid = pid || ''; A.fin = '';
+  $('#topx').innerHTML = view !== 'list' ? '<button class="lang" data-act="list">← 목록</button>' : '';
+  if (view === 'list') { head('회의 일정 조사', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.'); $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.list = await api('apiAdminList', BOOT.key); } catch (e) { return fail(e); } }
+  if (view === 'poll') { $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.d = await api('apiAdminGet', BOOT.key, pid); } catch (e) { return fail(e); } }
+  renderAdmin();
+}
+function fail(e) { $('#app').innerHTML = `<div class="card empty">${esc(errMsg(e) || '오류가 발생했습니다.')}</div>`; }
+function renderAdmin() {
+  const app = $('#app');
+  if (A.view === 'list') {
+    const items = A.list.map(p => { const x = pd(p.firstDate || today()); return `<button class="pitem" data-act="open" data-id="${esc(p.id)}"><div class="cal"><b>${x.m}월</b><span>${x.d}</span></div>
+      <div><h3>${esc(p.title)}</h3><div class="meta"><span>응답 ${p.responded}명 / 대상 ${p.invited}명</span>${p.deadline ? `<span>마감 ${esc(fD(p.deadline))}</span>` : ''}</div></div>
+      ${p.finalSlot ? `<span class="tag ok">확정 ${esc(fD(p.finalSlot.date))} ${esc(p.finalSlot.start)}</span>` : p.status === 'closed' ? '<span class="tag off">마감</span>' : '<span class="tag">응답 받는 중</span>'}</button>`; }).join('');
+    app.innerHTML = `<section class="card"><div class="row"><h2 style="margin:0">일정 조사 목록</h2><span class="sp"></span><button class="pri" data-act="new">+ 새 일정 조사</button></div>
+      <div class="list" style="margin-top:16px">${items || '<div class="empty">아직 만든 일정 조사가 없습니다.</div>'}</div></section>
+      <section class="card sub">① 새 일정 조사에 회의 정보·후보 시간·참석자를 입력 → ② ‘초대 메일 발송’ → ③ 응답이 실시간 집계됨 → ④ 미응답자 리마인드 → ⑤ ‘이 시간으로 확정’ 시 확정 메일(캘린더 파일 첨부) 발송</section>`;
+    return;
+  }
+  if (A.view === 'new') {
+    head('새 일정 조사 만들기', '저장 후 상세 화면에서 초대 메일을 보낼 수 있습니다.');
+    const g = A.draft;
+    const chips = g.slots.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map((s, i) => `<span class="chip">${esc(fD(s.date))} ${esc(s.start)}–${esc(s.end)}<button data-act="rmslot" data-id="${esc(s.k)}" aria-label="삭제">✕</button></span>`).join('');
+    app.innerHTML = `<form class="card" id="nf"><h2>회의 정보</h2>
+      <label for="f-t">회의 제목 *</label><input id="f-t" maxlength="100" value="${esc(g.title || '')}" placeholder="예: 2027년 해외 협정교 갱신 검토 회의">
+      <label for="f-p">회의 목적</label><input id="f-p" maxlength="200" value="${esc(g.purpose || '')}" placeholder="예: 갱신 대상 확정 및 추진 일정 협의">
+      <label for="f-d">설명</label><textarea id="f-d" maxlength="2000" placeholder="안건, 준비 사항 등">${esc(g.desc || '')}</textarea>
+      <div class="g2"><div><label for="f-ls">장소 / 방식</label><select id="f-ls">${PLACES.map(x => `<option${x === g.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${(g.pc || (g.place && !PLACES.includes(g.place))) ? ' selected' : ''}>직접 입력</option></select><input id="f-l" maxlength="100" value="${esc((g.pc || (g.place && !PLACES.includes(g.place))) ? g.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${(g.pc || (g.place && !PLACES.includes(g.place))) ? '' : 'display:none'}"></div>
+      <div><label for="f-e">응답 마감일</label><input id="f-e" type="date" value="${esc(g.deadline || '')}"></div></div>
+      <h2 style="margin-top:26px">후보 시간</h2>
+      <div class="slotadd"><div class="d"><label for="s-d">날짜</label><input id="s-d" type="date" value="${esc(g.ld || today())}"></div>
+      <div><label for="s-s">시작</label><input id="s-s" type="time" step="600" value="${esc(g.ls || '10:00')}"></div>
+      <div><label for="s-e">종료</label><input id="s-e" type="time" step="600" value="${esc(g.le || '11:00')}"></div>
+      <button type="button" data-act="addslot">추가</button></div>
+      <div class="chips">${chips || '<span class="sub">아직 추가한 후보 시간이 없습니다.</span>'}</div>
+      <h2 style="margin-top:26px">참석자</h2>
+      <label for="f-i" style="margin-top:0">한 줄에 한 명씩 <span class="sub">(예: 홍길동 hong@kaist.ac.kr)</span></label><textarea id="f-i" style="min-height:120px" placeholder="홍길동 hong@kaist.ac.kr&#10;Jane Doe jane@univ.edu">${esc(g.inv || '')}</textarea>
+      <p class="sub" style="margin:6px 0 0">이름은 응답 현황에 표시되고, 이메일 주소는 다른 참석자에게 보이지 않습니다.</p>
+      <div class="row" style="margin-top:24px"><button type="button" class="ghost" data-act="list">취소</button><span class="sp"></span><button class="pri" data-act="create" ${A.busy ? 'disabled' : ''}>저장</button></div></form>`;
+    return;
+  }
+  const d = A.d, p = d.poll;
+  head(p.title, p.purpose || '');
+  const inv = d.invitees, unsent = inv.filter(i => !i.invitedAt).length, waiting = inv.filter(i => !i.respondedAt).length;
+  const finSlot = A.fin && d.slots.find(s => s.id === A.fin);
+  const finPanel = finSlot ? `<div class="panel"><b>${esc(fFull(finSlot.date))} ${esc(finSlot.start)}–${esc(finSlot.end)}</b>으로 확정합니다.
+    <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fin-mail" checked style="width:20px;min-height:20px"> 참석자 ${inv.length}명에게 확정 메일(캘린더 파일 첨부) 발송</label>
+    <div class="row" style="margin-top:10px"><button data-act="fincancel">취소</button><button class="pri" data-act="finok" ${A.busy ? 'disabled' : ''}>확정</button></div></div>` : '';
+  const invTable = inv.length ? `<div class="scroll"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>상태</th><th></th></tr></thead><tbody>
+    ${inv.map(i => `<tr><td><b>${esc(i.name || '—')}</b></td><td>${esc(i.email)}</td><td>${st(i)}</td><td style="text-align:end"><button class="ghost sm" data-act="link" data-id="${esc(i.token)}">링크 복사</button><button class="ghost sm" data-act="rminv" data-id="${esc(i.token)}" aria-label="삭제">삭제</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="sub">참석자가 없습니다. 아래에서 추가하세요.</p>';
+  $('#app').innerHTML = infoCard(d, 'ko') + `<section class="card"><div class="row"><h2 style="margin:0">참석자 · 메일</h2><span class="sp"></span><span class="sub">오늘 남은 발송 한도 ${d.quota ?? '-'}건</span></div>
+    <div class="row" style="margin:14px 0 16px"><button class="pri" data-act="send" ${unsent && !A.busy ? '' : 'disabled'}>초대 메일 발송${unsent ? ` (${unsent}명)` : ''}</button>
+    <button data-act="remind" ${waiting && p.status === 'open' && !A.busy ? '' : 'disabled'}>미응답자 리마인드${waiting ? ` (${waiting}명)` : ''}</button>
+    <button class="ghost" data-act="test" ${A.busy ? 'disabled' : ''}>내게 시험 발송</button></div>
+    ${invTable}
+    <details style="margin-top:14px" ${A.addinv ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">참석자 추가</summary><textarea id="addinv" style="margin-top:10px" placeholder="홍길동 hong@kaist.ac.kr">${esc(A.addinv || '')}</textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button data-act="addinv">추가</button></div></details>
+    <div class="row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><span class="sub">응답 상태</span><span class="sp"></span>
+    ${p.status === 'final' ? '<button data-act="status" data-v="open">확정 취소 · 응답 다시 받기</button>' : p.status === 'closed' ? '<button data-act="status" data-v="open">응답 다시 받기</button>' : '<button data-act="status" data-v="closed">응답 마감</button>'}</div>
+    ${finPanel}</section>` + results(d, 'ko', true);
+}
+const PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실'];
+function placeVal() { const s = $('#f-ls'); if (!s) return ''; return s.value === '__custom' ? ($('#f-l').value || '').trim() : s.value; }
+function keepDraft() { const v = id => { const e = $(id); return e ? e.value : ''; }; Object.assign(A.draft, { title: v('#f-t'), purpose: v('#f-p'), desc: v('#f-d'), place: placeVal(), pc: ($('#f-ls') || {}).value === '__custom', deadline: v('#f-e'), inv: v('#f-i'), ld: v('#s-d'), ls: v('#s-s'), le: v('#s-e') }); }
+async function act(fn, label, ...a) {
+  A.busy = true; renderAdmin();
+  try { const r = await api(fn, BOOT.key, ...a); A.busy = false; return r; }
+  catch (e) { A.busy = false; renderAdmin(); toast(errMsg(e) || `${label}하지 못했습니다.`); throw e; }
+}
+async function refreshAdmin() { if (A.view !== 'poll' || A.busy || A.fin) return; try { A.d = await api('apiAdminGet', BOOT.key, A.pid); const ae = document.activeElement; if (!ae || ae.id !== 'addinv') renderAdmin(); } catch (e) {} }
+
+/* ── 이벤트 ── */
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  if (a === 'close') return closeModal();
+  if (BOOT.mode === 'respond') {
+    const t = T[R.L];
+    if (a === 'lang') { R.L = R.L === 'ko' ? 'en' : 'ko'; try { localStorage.setItem('mp-lang', R.L); } catch (e) {} const n = $('#note'); if (n) R.note = n.value; if (R.d) $('#org').textContent = R.d.org[R.L]; return renderRespond(); }
+    if (a === 'v') { const v = +b.dataset.v; R.sel[id] = R.sel[id] === v ? undefined : v; const n = $('#note'); if (n) R.note = n.value; R.dirty = true; return renderRespond(); }
+    if (a === 'edit') { R.editing = true; return renderRespond(); }
+    if (a === 'cancel') { R.editing = false; R.dirty = false; R.sel = R.d.me ? { ...R.d.me.answers } : {}; R.note = R.d.me ? R.d.me.comment || '' : ''; return renderRespond(); }
+    if (a === 'save') {
+      const n = $('#note'); if (n) R.note = n.value;
+      const s = {}; Object.keys(R.sel).forEach(k => { if (R.sel[k] !== undefined) s[k] = R.sel[k]; });
+      if (!Object.keys(s).length) return toast(t.empty);
+      R.busy = true; renderRespond();
+      try { R.d = await api('apiRespondSave', BOOT.token, s, R.note, R.L); R.dirty = false; R.editing = false; R.sel = { ...R.d.me.answers }; toast(t.saved); }
+      catch (e) { toast(/CLOSED/.test(errMsg(e)) ? t.closedErr : t.fail); }
+      R.busy = false; return renderRespond();
+    }
+    return;
+  }
+  if (BOOT.mode !== 'admin') return;
+  if (a === 'list') { if (A.view === 'new') keepDraft(); return adminGo('list'); }
+  if (a === 'new') return adminGo('new');
+  if (a === 'open') return adminGo('poll', id);
+  if (a === 'addslot') {
+    keepDraft(); const g = A.draft;
+    if (!g.ld || !g.ls || !g.le) return toast('날짜와 시간을 모두 입력해 주세요.');
+    if (g.le <= g.ls) return toast('종료 시간이 시작 시간보다 늦어야 합니다.');
+    if (g.slots.some(s => s.date === g.ld && s.start === g.ls && s.end === g.le)) return toast('이미 추가한 시간입니다.');
+    g.slots.push({ k: Math.random().toString(36).slice(2), date: g.ld, start: g.ls, end: g.le }); return renderAdmin();
+  }
+  if (a === 'rmslot') { keepDraft(); A.draft.slots = A.draft.slots.filter(s => s.k !== id); return renderAdmin(); }
+  if (a === 'create') {
+    ev.preventDefault(); keepDraft(); const g = A.draft;
+    if (!g.title.trim()) return toast('회의 제목을 입력해 주세요.');
+    if (!g.slots.length) return toast('후보 시간을 하나 이상 추가해 주세요.');
+    try { const pid = await act('apiAdminCreate', '저장', { title: g.title, purpose: g.purpose, desc: g.desc, place: g.place, deadline: g.deadline, invitees: g.inv, slots: g.slots.map(s => ({ date: s.date, start: s.start, end: s.end })) });
+      A.draft = { slots: [] }; toast('저장했습니다. 초대 메일을 보내세요.'); adminGo('poll', pid); } catch (e) {}
+    return;
+  }
+  const d = A.d; if (!d) return;
+  if (a === 'link') { const i = d.invitees.find(x => x.token === id); return i && i.link ? copy(i.link, `${i.name || i.email}님 링크를 복사했습니다.`) : toast('웹앱 배포 후 링크가 생성됩니다.'); }
+  try {
+    if (a === 'send') { const n = await act('apiAdminSendInvites', '발송', A.pid, 'new'); toast(`초대 메일 ${n}건을 보냈습니다.`); }
+    else if (a === 'remind') { const n = await act('apiAdminRemind', '발송', A.pid); toast(`리마인드 메일 ${n}건을 보냈습니다.`); }
+    else if (a === 'test') { const to = await act('apiAdminTestMail', '발송', A.pid); toast(`${to}로 시험 메일을 보냈습니다.`); }
+    else if (a === 'addinv') { const n = await act('apiAdminAddInvitees', '추가', A.pid, ($('#addinv') || {}).value || ''); A.addinv = ''; toast(n ? `${n}명을 추가했습니다. 초대 메일을 보내세요.` : '추가할 새 이메일 주소가 없습니다.'); }
+    else if (a === 'rminv') { if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = '한 번 더'; setTimeout(() => { b.dataset.arm = ''; b.textContent = '삭제'; }, 3000); return; } await act('apiAdminRemoveInvitee', '삭제', A.pid, id); toast('삭제했습니다.'); }
+    else if (a === 'status') { await act('apiAdminSetStatus', '변경', A.pid, b.dataset.v); toast(b.dataset.v === 'open' ? '다시 응답을 받습니다.' : '응답을 마감했습니다.'); }
+    else if (a === 'fin') { A.fin = id; return renderAdmin(); }
+    else if (a === 'fincancel') { A.fin = ''; return renderAdmin(); }
+    else if (a === 'finok') { const mail = $('#fin-mail') && $('#fin-mail').checked; const n = await act('apiAdminFinalize', '확정', A.pid, A.fin, mail); A.fin = ''; toast(mail ? `확정했습니다. 확정 메일 ${n}건을 보냈습니다.` : '확정했습니다.'); }
+    else return;
+    A.d = await api('apiAdminGet', BOOT.key, A.pid); renderAdmin();
+  } catch (e) {}
+});
+document.addEventListener('submit', e => e.preventDefault());
+document.addEventListener('change', e => { if (e.target.id === 'f-ls') { const i = $('#f-l'), c = e.target.value === '__custom'; i.style.display = c ? '' : 'none'; if (c) i.focus(); } });
+document.addEventListener('input', e => { if (e.target.id === 'note') { R.note = e.target.value; R.dirty = true; } if (e.target.id === 'addinv') A.addinv = e.target.value; });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+/* ── 시작 ── */
+if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
+else if (BOOT.mode === 'admin') { adminGo('list'); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
+else { head('회의 일정 조사', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
+}
+</script>
+</body>
+</html>
