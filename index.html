@@ -113,6 +113,8 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 .live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--yes);animation:pulse 2s infinite}
 @keyframes pulse{50%{opacity:.3}}
+.duo{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.main:has(.duo){max-width:1480px}body:has(.duo) .top .in{max-width:calc(1480px - 2 * max(5vw,16px))}.duo{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}.duo>.card{margin-top:0;margin-bottom:0}.duo>.card+.card{margin-top:0}}
 @media(prefers-reduced-motion:reduce){.track i{transition:none}.live::before{animation:none}}
 @media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}.slotadd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slotadd .d,.slotadd button{grid-column:1/-1}.rs{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;min-width:0}.pitem{grid-template-columns:auto minmax(0,1fr)}.pitem .tag{grid-column:2;justify-self:start}}
 </style>
@@ -204,7 +206,7 @@ function renderRespond() {
       <div class="seg" role="group"><button data-act="v" data-id="${esc(s.id)}" data-v="2" class="${v === 2 ? 'on2' : ''}" aria-pressed="${v === 2}"${dis}>${esc(t.yes)}</button><button data-act="v" data-id="${esc(s.id)}" data-v="1" class="${v === 1 ? 'on1' : ''}" aria-pressed="${v === 1}"${dis}>${esc(t.may)}</button><button data-act="v" data-id="${esc(s.id)}" data-v="0" class="${v === 0 ? 'on0' : ''}" aria-pressed="${v === 0}"${dis}>${esc(t.no)}</button></div></div>`; }).join('')}</div>
     <label for="note">${esc(t.note)}</label><input id="note" maxlength="300" value="${esc(R.note)}" placeholder="${esc(t.noteph)}"${dis}>
     <div class="row" style="margin-top:16px"><span class="sub">${R.dirty && d.me ? esc(t.unsaved) : ''}</span><span class="sp"></span>${ed ? `${d.me ? `<button data-act="cancel">${esc(t.cancel)}</button>` : ''}<button class="pri" data-act="save" ${R.busy ? 'disabled' : ''}>${esc(t.save)}</button>` : `<button class="pri" data-act="edit">${esc(t.editBtn)}</button>`}</div></section>` : '';
-  $('#app').innerHTML = infoCard(d, L) + form + results(d, L, false);
+  $('#app').innerHTML = infoCard(d, L) + (form ? `<div class="duo">${form}${results(d, L, false)}</div>` : results(d, L, false));
 }
 async function loadRespond(first) {
   try {
@@ -276,7 +278,7 @@ function renderAdmin() {
   const invTable = inv.length ? `<div class="scroll"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>상태</th><th></th></tr></thead><tbody>
     ${inv.map(i => `<tr><td><b>${esc(i.name || '—')}</b></td><td>${esc(i.email)}</td><td>${st(i)}</td><td style="text-align:end"><button class="ghost sm" data-act="link" data-id="${esc(i.token)}">링크 복사</button><button class="ghost sm" data-act="rminv" data-id="${esc(i.token)}" aria-label="삭제">삭제</button></td></tr>`).join('')}
     </tbody></table></div>` : '<p class="sub">참석자가 없습니다. 아래에서 추가하세요.</p>';
-  $('#app').innerHTML = infoCard(d, 'ko') + `<section class="card"><div class="row"><h2 style="margin:0">참석자 · 메일</h2><span class="sp"></span><span class="sub">오늘 남은 발송 한도 ${d.quota ?? '-'}건</span></div>
+  $('#app').innerHTML = infoCard(d, 'ko') + `<div class="duo"><section class="card"><div class="row"><h2 style="margin:0">참석자 · 메일</h2><span class="sp"></span><span class="sub">오늘 남은 발송 한도 ${d.quota ?? '-'}건</span></div>
     <div class="row" style="margin:14px 0 16px"><button class="pri" data-act="send" ${unsent && !A.busy ? '' : 'disabled'}>초대 메일 발송${unsent ? ` (${unsent}명)` : ''}</button>
     <button data-act="remind" ${waiting && p.status === 'open' && !A.busy ? '' : 'disabled'}>미응답자 리마인드${waiting ? ` (${waiting}명)` : ''}</button>
     <button class="ghost" data-act="test" ${A.busy ? 'disabled' : ''}>내게 시험 발송</button></div>
@@ -285,7 +287,7 @@ function renderAdmin() {
     <div class="row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><span class="sub">응답 상태</span><span class="sp"></span>
     ${p.status === 'final' ? '<button data-act="status" data-v="open">확정 취소 · 응답 다시 받기</button>' : p.status === 'closed' ? '<button data-act="status" data-v="open">응답 다시 받기</button>' : '<button data-act="status" data-v="closed">응답 마감</button>'}</div>
     <div class="row" style="margin-top:10px"><span class="sub">조사 정리</span><span class="sp"></span><button class="ghost danger" data-act="delpoll" ${A.busy ? 'disabled' : ''}>조사 삭제</button></div>
-    ${finPanel}</section>` + results(d, 'ko', true);
+    ${finPanel}</section>` + results(d, 'ko', true) + '</div>';
 }
 /* ── 후보 시간 주간 달력 ── */
 const G = { wk: '', len: 60, wkend: false, sel: '', drag: null, H: 22, S: 8 * 60, E: 20 * 60, STEP: 30 };
