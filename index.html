@@ -281,7 +281,7 @@ function renderAdmin() {
     <button data-act="remind" ${waiting && p.status === 'open' && !A.busy ? '' : 'disabled'}>미응답자 리마인드${waiting ? ` (${waiting}명)` : ''}</button>
     <button class="ghost" data-act="test" ${A.busy ? 'disabled' : ''}>내게 시험 발송</button></div>
     ${invTable}
-    <details style="margin-top:14px" ${A.addinv ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">참석자 추가</summary><div class="ac" style="margin-top:10px"><input class="acq" data-target="#addinv" placeholder="이름이나 이메일 앞글자로 찾기" autocomplete="off"><div class="acl" hidden></div></div><textarea id="addinv" style="margin-top:10px" placeholder="홍길동 hong@kaist.ac.kr">${esc(A.addinv || '')}</textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button data-act="addinv">추가</button></div></details>
+    <details id="invd" style="margin-top:14px" ${A.addinv || A.invOpen ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">참석자 추가</summary><div class="ac" style="margin-top:10px"><input class="acq" data-target="#addinv" placeholder="이름이나 이메일 앞글자로 찾기" autocomplete="off"><div class="acl" hidden></div></div><textarea id="addinv" style="margin-top:10px" placeholder="홍길동 hong@kaist.ac.kr">${esc(A.addinv || '')}</textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button data-act="addinv">추가</button></div></details>
     <div class="row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><span class="sub">응답 상태</span><span class="sp"></span>
     ${p.status === 'final' ? '<button data-act="status" data-v="open">확정 취소 · 응답 다시 받기</button>' : p.status === 'closed' ? '<button data-act="status" data-v="open">응답 다시 받기</button>' : '<button data-act="status" data-v="closed">응답 마감</button>'}</div>
     <div class="row" style="margin-top:10px"><span class="sub">조사 정리</span><span class="sp"></span><button class="ghost danger" data-act="delpoll" ${A.busy ? 'disabled' : ''}>조사 삭제</button></div>
@@ -386,7 +386,7 @@ async function act(fn, label, ...a) {
   try { const r = await api(fn, BOOT.key, ...a); A.busy = false; return r; }
   catch (e) { A.busy = false; renderAdmin(); toast(errMsg(e) || `${label}하지 못했습니다.`); throw e; }
 }
-async function refreshAdmin() { if (A.view !== 'poll' || A.busy || A.fin) return; try { A.d = await api('apiAdminGet', BOOT.key, A.pid); const ae = document.activeElement; if (!ae || ae.id !== 'addinv') renderAdmin(); } catch (e) {} }
+async function refreshAdmin() { if (A.view !== 'poll' || A.busy || A.fin) return; try { A.d = await api('apiAdminGet', BOOT.key, A.pid); const ae = document.activeElement; const typing = ae && (ae.id === 'addinv' || (ae.closest && ae.closest('.ac'))); const acOpen = [...document.querySelectorAll('.acq')].some(x => x.value.trim()) || [...document.querySelectorAll('.acl')].some(x => !x.hidden); if (!typing && !acOpen) renderAdmin(); } catch (e) {} }
 
 /* ── 이벤트 ── */
 document.addEventListener('click', async ev => {
@@ -460,6 +460,7 @@ document.addEventListener('change', e => { if (e.target.id === 'f-ls') { const i
 document.addEventListener('input', e => { if (e.target.id === 'note') { R.note = e.target.value; R.dirty = true; } if (e.target.id === 'addinv') A.addinv = e.target.value; if (e.target.classList.contains('acq')) acInput(e.target); });
 document.addEventListener('keydown', e => { if (e.target.classList && e.target.classList.contains('acq')) acKey(e); });
 document.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('acq')) setTimeout(() => { const l = e.target.parentNode.querySelector('.acl'); if (l && !l.contains(document.activeElement)) l.hidden = true; }, 150); });
+document.addEventListener('toggle', e => { if (e.target.id === 'invd') A.invOpen = e.target.open; }, true);
 document.addEventListener('pointerdown', gDown);
 document.addEventListener('pointermove', gMove);
 document.addEventListener('pointerup', gUp);
