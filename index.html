@@ -353,15 +353,38 @@ function gQuick(p) { const en = Math.min(G.E, p.m + G.len); if (!tryAdd(p.date, 
 
 /* ── 참석자 자동완성 ── */
 const AC = { t: 0, seq: 0, items: [], i: -1, el: null };
+const BK = { rows: null, p: null };
+function bkLoad() {
+  if (!BK.p) BK.p = api('apiAdminBook', BOOT.key).then(r => {
+    BK.rows = (r || []).map(x => ({ name: x[0] || '', email: x[1] || '', dept: x[2] || '', src: x[3] || 'book', n: String(x[0] || '').toLowerCase(), m: String(x[1] || '').toLowerCase(), d: String(x[2] || '').toLowerCase() }));
+    const a = document.activeElement; if (a && a.classList && a.classList.contains('acq') && a.value.trim()) acInput(a);
+  }).catch(() => { BK.p = null; });
+  return BK.p;
+}
+function bkFind(q) {
+  if (!BK.rows) return [];
+  const ql = q.toLowerCase(), a = [], b = [];
+  for (const r of BK.rows) {
+    if (r.n.startsWith(ql) || r.m.startsWith(ql) || r.n.includes(' ' + ql)) { a.push(r); if (a.length >= 12) break; }
+    else if (ql.length >= 2 && b.length < 12 && (r.n.includes(ql) || r.d.includes(ql))) b.push(r);
+  }
+  return a.concat(b).slice(0, 12);
+}
 function acInput(el) {
   clearTimeout(AC.t); const q = el.value.trim(), l = el.parentNode.querySelector('.acl');
   if (!q) { l.hidden = true; return; }
-  AC.t = setTimeout(async () => { const my = ++AC.seq; let r = []; try { r = await api('apiAdminContacts', BOOT.key, q); } catch (e) { r = []; }
-    if (my !== AC.seq) return; AC.items = (r || []).slice(0, 12); AC.i = AC.items.length ? 0 : -1; AC.el = el; acDraw(l); }, 250);
+  if (!BK.rows) bkLoad();
+  const my = ++AC.seq, loc = bkFind(q);
+  AC.items = loc; AC.i = loc.length ? 0 : -1; AC.el = el; AC.wait = true; acDraw(l);
+  AC.t = setTimeout(async () => { let r = []; try { r = await api('apiAdminContacts', BOOT.key, q, !!BK.rows); } catch (e) { r = []; }
+    if (my !== AC.seq) return;
+    const seen = new Set(AC.items.map(x => x.email.toLowerCase())), extra = (r || []).filter(x => !seen.has(String(x.email).toLowerCase()));
+    AC.items = AC.items.length > 9 && extra.length ? AC.items.slice(0, 12 - Math.min(3, extra.length)).concat(extra.slice(0, 3)) : AC.items.concat(extra).slice(0, 12);
+    if (AC.i < 0 && AC.items.length) AC.i = 0; AC.wait = false; acDraw(l); }, 200);
 }
 function acDraw(l) {
   const SRC = { book: '주소록', mail: '주고받은 메일', contact: '연락처', dir: 'KAIST', past: '이전 참석자' };
-  if (!AC.items.length) { l.innerHTML = '<div class="sub" style="padding:10px 12px">찾는 사람이 없습니다. 아래 칸에 직접 입력하세요.</div>'; l.hidden = false; return; }
+  if (!AC.items.length) { l.innerHTML = `<div class="sub" style="padding:10px 12px">${AC.wait ? '찾는 중…' : '찾는 사람이 없습니다. 아래 칸에 직접 입력하세요.'}</div>`; l.hidden = false; return; }
   l.innerHTML = AC.items.map((x, i) => `<button type="button" data-act="acpick" data-i="${i}" class="${i === AC.i ? 'on' : ''}"><b>${esc(x.name || x.email)}</b><span class="em">${esc(x.email)}</span><span class="src">${esc(x.dept ? x.dept + ' · ' : '')}${esc(SRC[x.src] || '')}</span></button>`).join('');
   l.hidden = false;
 }
@@ -469,7 +492,7 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM
 
 /* ── 시작 ── */
 if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
-else if (BOOT.mode === 'admin') { adminGo('list'); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
+else if (BOOT.mode === 'admin') { adminGo('list'); bkLoad(); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
 else { head('회의 일정 조사', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
 }
 </script>
