@@ -226,7 +226,7 @@ const st = i => i.respondedAt ? '<span class="st r">응답 완료</span>' : i.in
 async function adminGo(view, pid) {
   A.view = view; A.pid = pid || ''; A.fin = '';
   $('#topx').innerHTML = view !== 'list' ? '<button class="lang" data-act="list">← 목록</button>' : '';
-  if (view === 'list') { head('회의 일정 조사', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.'); $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.list = await api('apiAdminList', BOOT.key); } catch (e) { return fail(e); } }
+  if (view === 'list') { head('회의 일정 조사', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.'); $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } catch (e) { return fail(e); } if (A.me && !A.me.super) head('회의 일정 조사', `${A.me.name || A.me.email} 님의 일정 조사`); }
   if (view === 'poll') { $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.d = await api('apiAdminGet', BOOT.key, pid); } catch (e) { return fail(e); } }
   renderAdmin();
 }
@@ -235,10 +235,14 @@ function renderAdmin() {
   const app = $('#app');
   if (A.view === 'list') {
     const items = A.list.map(p => { const x = pd(p.firstDate || today()); return `<button class="pitem" data-act="open" data-id="${esc(p.id)}"><div class="cal"><b>${x.m}월</b><span>${x.d}</span></div>
-      <div><h3>${esc(p.title)}</h3><div class="meta"><span>응답 ${p.responded}명 / 대상 ${p.invited}명</span>${p.deadline ? `<span>마감 ${esc(fD(p.deadline))}</span>` : ''}</div></div>
+      <div><h3>${esc(p.title)}</h3><div class="meta">${A.me && A.me.super && p.owner !== 'admin' ? `<span>작성 ${esc(p.ownerName)}</span>` : ''}<span>응답 ${p.responded}명 / 대상 ${p.invited}명</span>${p.deadline ? `<span>마감 ${esc(fD(p.deadline))}</span>` : ''}</div></div>
       ${p.finalSlot ? `<span class="tag ok">확정 ${esc(fD(p.finalSlot.date))} ${esc(p.finalSlot.start)}</span>` : p.status === 'closed' ? '<span class="tag off">마감</span>' : '<span class="tag">응답 받는 중</span>'}</button>`; }).join('');
     app.innerHTML = `<section class="card"><div class="row"><h2 style="margin:0">일정 조사 목록</h2><span class="sp"></span><button class="pri" data-act="new">+ 새 일정 조사</button></div>
       <div class="list" style="margin-top:16px">${items || '<div class="empty">아직 만든 일정 조사가 없습니다.</div>'}</div></section>
+      ${A.me && A.me.super ? `<section class="card"><div class="row"><h2 style="margin:0">주최자 관리</h2><span class="sp"></span><span class="sub">주최자마다 전용 주소가 있고 자기 조사만 봅니다. 이 관리자 주소는 전체를 봅니다.</span></div>
+      <div class="scroll" style="margin-top:12px"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>조사</th><th></th></tr></thead><tbody>${(A.orgs || []).map(o => `<tr><td><b>${esc(o.name || '—')}</b></td><td>${esc(o.email)}</td><td>${o.polls}</td><td style="text-align:end;white-space:nowrap"><button class="ghost sm" data-act="olink" data-id="${esc(o.id)}">주소 복사</button><button class="ghost sm" data-act="omail" data-id="${esc(o.id)}">주소 메일 발송</button><button class="ghost sm" data-act="omcp" data-id="${esc(o.id)}">커넥터 주소</button><button class="ghost sm" data-act="oreset" data-id="${esc(o.id)}">재발급</button><button class="ghost sm danger" data-act="odel" data-id="${esc(o.id)}">삭제</button></td></tr>`).join('') || '<tr><td colspan="4" class="sub">아직 추가한 주최자가 없습니다.</td></tr>'}</tbody></table></div>
+      <div class="ac" style="margin-top:14px"><input class="acq" data-target="#orgq" placeholder="이름으로 찾아 추가 (예: 김소영)" autocomplete="off"><div class="acl" hidden></div></div>
+      <div class="row" style="margin-top:8px"><input id="orgq" placeholder="이름 이메일 (예: 홍길동 hong@kaist.ac.kr)" style="flex:1;min-width:220px"><button class="pri" data-act="oadd" ${A.busy ? 'disabled' : ''}>주최자 추가</button></div></section>` : ''}
       <section class="card sub">① 새 일정 조사에 회의 정보·후보 시간·참석자를 입력 → ② ‘초대 메일 발송’ → ③ 응답이 실시간 집계됨 → ④ 미응답자 리마인드 → ⑤ ‘이 시간으로 확정’ 시 확정 메일(캘린더 파일 첨부) 발송</section>`;
     return;
   }
@@ -400,7 +404,7 @@ function acPick(b) {
   const x = AC.items[+b.dataset.i], inp = b.closest('.ac').querySelector('.acq'), ta = $(inp.dataset.target); if (!x || !ta) return;
   const lines = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
   if (lines.some(s => s.toLowerCase().includes(x.email.toLowerCase()))) toast('이미 들어 있는 주소입니다.');
-  else { lines.push(`${x.name || ''} ${x.email}`.trim()); ta.value = lines.join('\n'); if (ta.id === 'addinv') A.addinv = ta.value; else A.draft.inv = ta.value; }
+  else { lines.push(`${x.name || ''} ${x.email}`.trim()); ta.value = ta.tagName === 'INPUT' ? lines[lines.length - 1] : lines.join('\n'); if (ta.id === 'addinv') A.addinv = ta.value; else if (ta.id === 'f-i') A.draft.inv = ta.value; }
   inp.value = ''; b.closest('.acl').hidden = true; inp.focus();
 }
 const PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실'];
@@ -446,6 +450,14 @@ document.addEventListener('click', async ev => {
   if (a === 'list') { if (A.view === 'new') keepDraft(); return adminGo('list'); }
   if (a === 'new') return adminGo('new');
   if (a === 'open') return adminGo('poll', id);
+  if (a === 'olink' || a === 'omcp') { const o = (A.orgs || []).find(x => x.id === id); return o && copy(a === 'olink' ? o.link : o.mcp, `${o.name || o.email}님 ${a === 'olink' ? '주최자 주소' : '커넥터 주소'}를 복사했습니다.`); }
+  if (a === 'oadd') { const v = ($('#orgq').value || '').trim(), m = v.match(/[^\s<>,;]+@[^\s<>,;]+/); if (!m) return toast('이름과 이메일을 넣어 주세요.'); const nm = v.replace(m[0], '').replace(/[<>,;]/g, ' ').trim(); try { await act('apiAdminOrgAdd', '추가', nm, m[0]); toast(`${nm || m[0]}님을 주최자로 추가했습니다. ‘주소 메일 발송’으로 안내하세요.`); } catch (e) { return; } return adminGo('list'); }
+  if (a === 'omail') { const o = (A.orgs || []).find(x => x.id === id); return o && modal(`<h2>주소 메일 발송</h2><p>${esc(o.name || o.email)}님(${esc(o.email)})에게 주최자 주소와 Claude 커넥터 주소를 irt@kaist.edu에서 보냅니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="omailok" data-id="${esc(o.id)}">보내기</button></div>`); }
+  if (a === 'omailok') { closeModal(); try { const to = await act('apiAdminOrgMail', '발송', id); toast(`${to}로 주소를 보냈습니다.`); } catch (e) {} return renderAdmin(); }
+  if (a === 'oreset') { const o = (A.orgs || []).find(x => x.id === id); return o && modal(`<h2>주소 재발급</h2><p>${esc(o.name || o.email)}님의 주최자 주소와 커넥터 주소를 새로 만듭니다. 예전 주소는 더 이상 열리지 않습니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="oresetok" data-id="${esc(o.id)}">재발급</button></div>`); }
+  if (a === 'oresetok') { closeModal(); try { await act('apiAdminOrgReset', '재발급', id); toast('새 주소를 만들었습니다. ‘주소 메일 발송’으로 다시 안내하세요.'); } catch (e) { return; } return adminGo('list'); }
+  if (a === 'odel') { const o = (A.orgs || []).find(x => x.id === id); return o && modal(`<h2>주최자 삭제</h2><p>${esc(o.name || o.email)}님의 주최자 주소를 막습니다. 이 사람이 만든 조사 ${o.polls}건은 지워지지 않고 관리자 화면에 남습니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri danger" data-act="odelok" data-id="${esc(o.id)}">삭제</button></div>`); }
+  if (a === 'odelok') { closeModal(); try { await act('apiAdminOrgRemove', '삭제', id); toast('주최자를 삭제했습니다.'); } catch (e) { return; } return adminGo('list'); }
   if (a === 'addslot') {
     keepDraft(); const g = A.draft;
     if (!g.ld || !g.ls || !g.le) return toast('날짜와 시간을 모두 입력해 주세요.');
