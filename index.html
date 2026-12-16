@@ -176,7 +176,7 @@ function results(d, L, admin) {
     ${admin && d.poll.status !== 'final' ? `<div style="margin-top:6px"><button class="ghost sm" data-act="fin" data-id="${esc(x.s.id)}">이 시간으로 확정</button></div>` : ''}</div>`).join('');
   const mk = v => v === 2 ? '<span class="m2">●</span>' : v === 1 ? '<span class="m1">▲</span>' : v === 0 ? '<span class="m0">✕</span>' : '<span class="m0">–</span>';
   const grid = n ? `<div class="scroll" style="margin-top:22px"><table><thead><tr><th>${esc(t.who)}</th>${slots.map(s => `<th>${esc(fD(s.date, L))}<br>${esc(s.start)}</th>`).join('')}<th>${esc(t.cmt)}</th></tr></thead>
-    <tbody>${rs.map(r => `<tr class="${r.isMe ? 'me' : ''}"><td><b>${esc(r.name)}</b>${r.isMe ? ` <span class="sub">${esc(t.you)}</span>` : ''}</td>${slots.map(s => `<td>${mk(r.answers[s.id])}</td>`).join('')}<td class="note">${esc(r.comment)}</td></tr>`).join('')}</tbody></table></div>
+    <tbody>${rs.map(r => `<tr class="${r.isMe ? 'me' : ''}"><td><b>${esc(r.name)}</b>${r.isMe ? ` <span class="sub">${esc(t.you)}</span>` : ''}${r.by === 'admin' ? ` <span class="sub">(${L === 'en' ? 'entered by organizer' : '주최자 입력'})</span>` : ''}</td>${slots.map(s => `<td>${mk(r.answers[s.id])}</td>`).join('')}<td class="note">${esc(r.comment)}</td></tr>`).join('')}</tbody></table></div>
     <div class="legend"><span class="m2">● ${esc(t.yes)}</span><span class="m1">▲ ${esc(t.may)}</span><span>✕ ${esc(t.no)} · – ${esc(t.unsel)}</span></div>`
     : `<div class="empty">${esc(t.none)}</div>`;
   return `<section class="card"><div class="row"><h2 style="margin:0">${esc(t.results)}</h2><span class="sp"></span><span class="live">${esc(t.live)}</span><span class="sub">${esc(d.invited ? t.of(n, d.invited) : t.resp(n))}</span></div>
@@ -276,7 +276,7 @@ function renderAdmin() {
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fin-mail" checked style="width:20px;min-height:20px"> 참석자 ${inv.length}명에게 확정 메일(캘린더 파일 첨부) 발송</label>
     <div class="row" style="margin-top:10px"><button data-act="fincancel">취소</button><button class="pri" data-act="finok" ${A.busy ? 'disabled' : ''}>확정</button></div></div>` : '';
   const invTable = inv.length ? `<div class="scroll"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>상태</th><th></th></tr></thead><tbody>
-    ${inv.map(i => `<tr><td><b>${esc(i.name || '—')}</b></td><td>${esc(i.email)}</td><td>${st(i)}</td><td style="text-align:end"><button class="ghost sm" data-act="link" data-id="${esc(i.token)}">링크 복사</button><button class="ghost sm" data-act="rminv" data-id="${esc(i.token)}" aria-label="삭제">삭제</button></td></tr>`).join('')}
+    ${inv.map(i => `<tr><td><b>${esc(i.name || '—')}</b></td><td>${esc(i.email)}</td><td>${st(i)}</td><td style="text-align:end"><button class="ghost sm" data-act="proxy" data-id="${esc(i.token)}">대리 입력</button><button class="ghost sm" data-act="link" data-id="${esc(i.token)}">링크 복사</button><button class="ghost sm" data-act="rminv" data-id="${esc(i.token)}" aria-label="삭제">삭제</button></td></tr>`).join('')}
     </tbody></table></div>` : '<p class="sub">참석자가 없습니다. 아래에서 추가하세요.</p>';
   $('#app').innerHTML = infoCard(d, 'ko') + `<div class="duo"><section class="card"><div class="row"><h2 style="margin:0">참석자 · 메일</h2><span class="sp"></span><span class="sub">오늘 남은 발송 한도 ${d.quota ?? '-'}건</span></div>
     <div class="row" style="margin:14px 0 16px"><button class="pri" data-act="send" ${unsent && !A.busy ? '' : 'disabled'}>초대 메일 발송${unsent ? ` (${unsent}명)` : ''}</button>
@@ -406,6 +406,13 @@ function acPick(b) {
 const PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실'];
 function placeVal() { const s = $('#f-ls'); if (!s) return ''; return s.value === '__custom' ? ($('#f-l').value || '').trim() : s.value; }
 function keepDraft() { const v = id => { const e = $(id); return e ? e.value : ''; }; Object.assign(A.draft, { title: v('#f-t'), purpose: v('#f-p'), desc: v('#f-d'), place: placeVal(), pc: ($('#f-ls') || {}).value === '__custom', deadline: v('#f-e'), inv: v('#f-i'), ld: v('#s-d'), ls: v('#s-s'), le: v('#s-e') }); }
+function pxDraw() {
+  const d = A.d, px = A.px, i = d.invitees.find(x => x.token === px.token) || {};
+  modal(`<h2>대리 입력 · ${esc(i.name || i.email || '')}</h2><p class="sub" style="margin-top:-6px">전화나 구두로 받은 답을 넣으세요. 응답 현황에 ‘주최자 입력’으로 표시되고, 본인이 다시 저장하면 본인 응답으로 바뀝니다.</p>
+    <div class="resp">${d.slots.map(s => { const v = px.sel[s.id]; return `<div class="rs"><div class="when">${esc(fD(s.date))}<small>${esc(s.start)}–${esc(s.end)}</small></div><div class="seg" role="group">${[[2, '가능', 'on2'], [1, '조율 가능', 'on1'], [0, '불가', 'on0']].map(([n, l, c]) => `<button data-act="pxv" data-id="${esc(s.id)}" data-v="${n}" class="${v === n ? c : ''}" aria-pressed="${v === n}">${l}</button>`).join('')}</div></div>`; }).join('')}</div>
+    <label for="pxnote">의견 (선택)</label><input id="pxnote" maxlength="300" value="${esc(px.note)}">
+    <div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="pxok" ${Object.keys(px.sel).length ? '' : 'disabled'}>저장</button></div>`);
+}
 async function act(fn, label, ...a) {
   A.busy = true; renderAdmin();
   try { const r = await api(fn, BOOT.key, ...a); A.busy = false; return r; }
@@ -463,6 +470,9 @@ document.addEventListener('click', async ev => {
     return;
   }
   const d = A.d; if (!d) return;
+  if (a === 'proxy') { const r = d.board.find(x => x.token === id); A.px = { token: id, sel: r ? { ...r.answers } : {}, note: r ? r.comment || '' : '' }; return pxDraw(); }
+  if (a === 'pxv') { A.px.note = ($('#pxnote') || {}).value ?? A.px.note; A.px.sel[id] = +b.dataset.v; return pxDraw(); }
+  if (a === 'pxok') { const px = A.px; px.note = $('#pxnote').value; closeModal(); try { await act('apiAdminProxySave', '저장', A.pid, px.token, px.sel, px.note); toast('대리 입력을 저장했습니다.'); A.d = await api('apiAdminGet', BOOT.key, A.pid); } catch (e) {} return renderAdmin(); }
   if (a === 'link') { const i = d.invitees.find(x => x.token === id); return i && i.link ? copy(i.link, `${i.name || i.email}님 링크를 복사했습니다.`) : toast('웹앱 배포 후 링크가 생성됩니다.'); }
   try {
     if (a === 'send') { const n = await act('apiAdminSendInvites', '발송', A.pid, 'new'); toast(`초대 메일 ${n}건을 보냈습니다.`); }
