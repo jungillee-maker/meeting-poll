@@ -360,9 +360,9 @@ function acInput(el) {
     if (my !== AC.seq) return; AC.items = (r || []).slice(0, 12); AC.i = AC.items.length ? 0 : -1; AC.el = el; acDraw(l); }, 250);
 }
 function acDraw(l) {
-  const SRC = { mail: '주고받은 메일', contact: '연락처', dir: 'KAIST', past: '이전 참석자' };
+  const SRC = { book: '주소록', mail: '주고받은 메일', contact: '연락처', dir: 'KAIST', past: '이전 참석자' };
   if (!AC.items.length) { l.innerHTML = '<div class="sub" style="padding:10px 12px">찾는 사람이 없습니다. 아래 칸에 직접 입력하세요.</div>'; l.hidden = false; return; }
-  l.innerHTML = AC.items.map((x, i) => `<button type="button" data-act="acpick" data-i="${i}" class="${i === AC.i ? 'on' : ''}"><b>${esc(x.name || x.email)}</b><span class="em">${esc(x.email)}</span><span class="src">${esc(SRC[x.src] || '')}</span></button>`).join('');
+  l.innerHTML = AC.items.map((x, i) => `<button type="button" data-act="acpick" data-i="${i}" class="${i === AC.i ? 'on' : ''}"><b>${esc(x.name || x.email)}</b><span class="em">${esc(x.email)}</span><span class="src">${esc(x.dept ? x.dept + ' · ' : '')}${esc(SRC[x.src] || '')}</span></button>`).join('');
   l.hidden = false;
 }
 function acKey(e) {
