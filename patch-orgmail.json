@@ -1,1 +1,0 @@
-{"js": [["    '<p style=\"margin:18px 0 6px;font-size:13px;color:#5b6782\">Claude에서 쓰려면 claude.ai 설정 &gt; 커넥터 &gt; 커스텀 커넥터에 아래 주소를 넣으세요.</p>' +\n    '<p style=\"margin:0;font-size:12px;word-break:break-all;color:#14213d\">' + esc_(mcp) + '</p>' +\n", ""], ["'회의 일정 조사 주최자 주소: ' + link + '\\nClaude 커넥터 주소: ' + mcp + '\\n(본인 전용)'", "'회의 일정 조사 주최자 주소: ' + link + '\\n(본인 전용)'"]]}
