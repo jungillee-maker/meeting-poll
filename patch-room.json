@@ -1,0 +1,46 @@
+{
+ "js": [
+  [
+   "국제교류센터(W2-1) 103호 회의실.",
+   "국제교류센터(W2-1) 103호 회의실, Zoom (온라인), 미정."
+  ],
+  [
+   "{ name: 'finalize_poll', description: '회의 시간을 확정한다. notify가 true면 참석자 전원에게 확정 메일(일정 파일 첨부)을 보내므로 사용자 승인 뒤에만 true로 부른다.',",
+   "{ name: 'finalize_poll', description: '회의 시간을 확정한다. notify가 true면 참석자 전원에게 확정 메일(일정 파일 첨부)을 보내므로 사용자 승인 뒤에만 true로 부른다. Zoom 회의로 확정할 때: 사용자가 새 Zoom 회의를 원하면 Zoom 커넥터로 그 시간(한국 시간)에 회의를 만들어 join URL을 meeting_link로 넣고, 팀 회의실을 원하면 use_team_room=true. place는 \"Zoom (온라인)\".',"
+  ],
+  [
+   "auto_zoom: { type: 'boolean', description: 'true면 Zoom 회의를 자동 생성(장소가 Zoom이면 기본 true)' },",
+   "auto_zoom: { type: 'boolean', description: 'true면 앱이 Zoom 회의를 자동 생성(Zoom 앱 연결 시에만 가능)' }, use_team_room: { type: 'boolean', description: 'true면 국제협력팀 고정 Zoom 회의실 링크를 넣는다' },"
+  ],
+  [
+   "!!a.notify, a.place, a.meeting_link, a.auto_zoom) };",
+   "!!a.notify, a.place, a.use_team_room ? teamRoom_(true) : a.meeting_link, a.use_team_room ? false : a.auto_zoom) };"
+  ],
+  [
+   "function isZoom_(p) {",
+   "function teamRoom_(must) { var u = PropertiesService.getScriptProperties().getProperty('ZOOM_ROOM') || ''; if (must && !u) throw new Error('팀 Zoom 회의실 링크(ZOOM_ROOM)가 등록되어 있지 않습니다.'); return u; }\nfunction isZoom_(p) {"
+  ],
+  [
+   "zoom: { connected: !!z.refresh, user: z.user,",
+   "zoom: { room: teamRoom_(false), connected: !!z.refresh, user: z.user,"
+  ],
+  [
+   "  TEAM_CALENDAR_ID: ''\n",
+   "  TEAM_CALENDAR_ID: '',\n  TEAM_ZOOM_URL: 'https://kaist.zoom.us/my/irtkaist'\n"
+  ],
+  [
+   "getProperty('ZOOM_ROOM') || '';",
+   "getProperty('ZOOM_ROOM') || CFG.TEAM_ZOOM_URL || '';"
+  ]
+ ],
+ "html": [
+  [
+   "placeholder=\"https://kaist.zoom.us/j/...\">",
+   "placeholder=\"https://kaist.zoom.us/j/...\">${A.me && A.me.zoom && A.me.zoom.room ? '<div class=\"row\" style=\"margin-top:6px\"><button type=\"button\" class=\"ghost sm\" data-act=\"zroom\">팀 Zoom 회의실 링크 넣기</button><span class=\"sub\">시간이 겹치는 회의가 없는지 확인하세요.</span></div>' : ''}"
+  ],
+  [
+   "  if (a === 'zon') {",
+   "  if (a === 'zroom') { const z = $('#fin-z'), s = $('#fin-ls'); if (z) z.value = A.me.zoom.room; if (s) { s.value = 'Zoom (온라인)'; $('#fin-l').style.display = 'none'; } const za = $('#fin-zauto'); if (za) za.checked = false; return toast('팀 Zoom 회의실 링크를 넣었습니다.'); }\n  if (a === 'zon') {"
+  ]
+ ]
+}
