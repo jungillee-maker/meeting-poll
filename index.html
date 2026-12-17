@@ -29,6 +29,7 @@ button{font:inherit;font-size:15px;border-radius:10px;border:1px solid var(--lin
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button:disabled{opacity:.5;cursor:default}
 .pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.wkbtn{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 2px 8px rgba(255,107,74,.35)}.wkbtn:disabled{background:#ffe1d9;border-color:#ffc9bb;color:#b5523b;box-shadow:none;opacity:1}
 .sm{min-height:36px;font-size:13px;padding:0 12px}
 .ghost{background:transparent}
 .danger{color:#c62828;border-color:#f0c2c2}
@@ -328,7 +329,7 @@ function renderGrid() {
   let html = `<div class="gbar"><button type="button" class="sm" data-act="gprev" aria-label="이전 주">‹</button><span class="wk">${esc(fD(days[0]))} – ${esc(fD(days[nd - 1]))}</span><button type="button" class="sm" data-act="gnext" aria-label="다음 주">›</button><button type="button" class="sm ghost" data-act="gtoday">이번 주</button><span class="sp"></span>
     <span class="sub">회의 길이</span><span class="seg2">${[30, 60, 90, 120].map(v => `<button type="button" data-act="glen" data-v="${v}" class="${G.len === v ? 'on' : ''}">${v < 60 ? v + '분' : (v / 60) + '시간'}</button>`).join('')}</span>
     <button type="button" class="sm ghost" data-act="gwkend">${G.wkend ? '주말 숨기기' : '주말 보기'}</button>
-    <button type="button" class="sm" data-act="gweek" ${G.sel ? '' : 'disabled'}>선택 시간 평일 모두 적용</button></div>`;
+    <button type="button" class="sm wkbtn" data-act="gweek" ${G.sel ? '' : 'disabled'} title="달력에서 고른(주황 테두리) 시간을 같은 주 평일 모두에 넣습니다">선택 시간 평일 모두 적용</button></div>`;
   html += `<div class="grid" style="--nd:${nd}"><div class="ghd"></div>${days.map(d => `<div class="ghd${d < td ? ' past' : ''}${d === td ? ' today' : ''}">${esc(fD(d))}</div>`).join('')}`;
   html += `<div class="gtm" style="height:${hgt}px">${Array.from({ length: rows / 2 }, (_, i) => i ? `<span style="top:${i * 2 * G.H}px">${G.S / 60 + i}</span>` : '').join('')}</div>`;
   html += days.map(d => `<div class="gcol${d < td ? ' past' : ''}" data-d="${d}" style="height:${hgt}px">${A.draft.slots.filter(s => s.date === d && !(dr && dr.k === s.k && dr.moved)).map(s => blk(s)).join('')}${dr && dr.moved && dr.ghost && dr.ghost.date === d ? blk(dr.ghost, true) : ''}</div>`).join('');
