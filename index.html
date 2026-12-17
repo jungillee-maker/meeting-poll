@@ -277,6 +277,8 @@ function renderAdmin() {
   const inv = d.invitees, unsent = inv.filter(i => !i.invitedAt).length, waiting = inv.filter(i => !i.respondedAt).length;
   const finSlot = A.fin && d.slots.find(s => s.id === A.fin);
   const finPanel = finSlot ? `<div class="panel"><b>${esc(fFull(finSlot.date))} ${esc(finSlot.start)}–${esc(finSlot.end)}</b>으로 확정합니다.
+    ${isTbd(p.place) ? '<p style="margin:10px 0 0;color:#b45309;font-weight:600">장소가 미정입니다. 안내 메일을 보내기 전에 확정 장소를 정해 주세요.</p>' : ''}
+    <label for="fin-ls">확정 장소</label><select id="fin-ls">${PLACES.map(x => `<option${x === p.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${p.place && !PLACES.includes(p.place) ? ' selected' : ''}>직접 입력</option></select><input id="fin-l" maxlength="100" value="${esc(p.place && !PLACES.includes(p.place) ? p.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${p.place && !PLACES.includes(p.place) ? '' : 'display:none'}">
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fin-mail" checked style="width:20px;min-height:20px"> 참석자 ${inv.length}명에게 확정 메일(캘린더 파일 첨부) 발송</label>
     <div class="row" style="margin-top:10px"><button data-act="fincancel">취소</button><button class="pri" data-act="finok" ${A.busy ? 'disabled' : ''}>확정</button></div></div>` : '';
   const invTable = inv.length ? `<div class="scroll"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>상태</th><th></th></tr></thead><tbody>
@@ -407,7 +409,8 @@ function acPick(b) {
   else { lines.push(`${x.name || ''} ${x.email}`.trim()); ta.value = ta.tagName === 'INPUT' ? lines[lines.length - 1] : lines.join('\n'); if (ta.id === 'addinv') A.addinv = ta.value; else if (ta.id === 'f-i') A.draft.inv = ta.value; }
   inp.value = ''; b.closest('.acl').hidden = true; inp.focus();
 }
-const PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실'];
+const PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실', '미정'];
+const isTbd = p => /^\s*(미정|TBD)\s*$/i.test(String(p || ''));
 function placeVal() { const s = $('#f-ls'); if (!s) return ''; return s.value === '__custom' ? ($('#f-l').value || '').trim() : s.value; }
 function keepDraft() { const v = id => { const e = $(id); return e ? e.value : ''; }; Object.assign(A.draft, { title: v('#f-t'), purpose: v('#f-p'), desc: v('#f-d'), place: placeVal(), pc: ($('#f-ls') || {}).value === '__custom', deadline: v('#f-e'), inv: v('#f-i'), ld: v('#s-d'), ls: v('#s-s'), le: v('#s-e') }); }
 function pxDraw() {
@@ -497,13 +500,13 @@ document.addEventListener('click', async ev => {
     else if (a === 'delok') { closeModal(); await act('apiAdminDeletePoll', '삭제', A.pid); A.d = null; toast('조사를 삭제했습니다.'); return adminGo('list'); }
     else if (a === 'fin') { A.fin = id; return renderAdmin(); }
     else if (a === 'fincancel') { A.fin = ''; return renderAdmin(); }
-    else if (a === 'finok') { const mail = $('#fin-mail') && $('#fin-mail').checked; const n = await act('apiAdminFinalize', '확정', A.pid, A.fin, mail); A.fin = ''; toast(mail ? `확정했습니다. 확정 메일 ${n}건을 보냈습니다.` : '확정했습니다.'); }
+    else if (a === 'finok') { const mail = $('#fin-mail') && $('#fin-mail').checked, fs = $('#fin-ls'), pl = fs ? (fs.value === '__custom' ? ($('#fin-l').value || '').trim() : fs.value) : undefined; if (mail && (isTbd(pl) || (fs && !pl))) { toast('장소가 미정입니다. 확정 장소를 고른 뒤 안내 메일을 보내 주세요.'); const f = $('#fin-ls'); if (f) f.focus(); return; } const n = await act('apiAdminFinalize', '확정', A.pid, A.fin, mail, pl); A.fin = ''; toast(mail ? `확정했습니다. 확정 메일 ${n}건을 보냈습니다.` : '확정했습니다.'); }
     else return;
     A.d = await api('apiAdminGet', BOOT.key, A.pid); renderAdmin();
   } catch (e) {}
 });
 document.addEventListener('submit', e => e.preventDefault());
-document.addEventListener('change', e => { if (e.target.id === 'f-ls') { const i = $('#f-l'), c = e.target.value === '__custom'; i.style.display = c ? '' : 'none'; if (c) i.focus(); } });
+document.addEventListener('change', e => { if (e.target.id === 'f-ls' || e.target.id === 'fin-ls') { const i = $(e.target.id === 'f-ls' ? '#f-l' : '#fin-l'), c = e.target.value === '__custom'; i.style.display = c ? '' : 'none'; if (c) i.focus(); } });
 document.addEventListener('input', e => { if (e.target.id === 'note') { R.note = e.target.value; R.dirty = true; } if (e.target.id === 'addinv') A.addinv = e.target.value; if (e.target.classList.contains('acq')) acInput(e.target); });
 document.addEventListener('keydown', e => { if (e.target.classList && e.target.classList.contains('acq')) acKey(e); });
 document.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('acq')) setTimeout(() => { const l = e.target.parentNode.querySelector('.acl'); if (l && !l.contains(document.activeElement)) l.hidden = true; }, 150); });
