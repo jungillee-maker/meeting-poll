@@ -1,0 +1,21 @@
+{
+ "js": [
+  [
+   "    '<p style=\"margin:0 0 16px;font-size:14px\">첨부한 캘린더 파일(.ics)을 열면 일정에 추가할 수 있습니다. · Open the attached .ics file to add it to your calendar.</p>' +",
+   "    calBtns_(poll, slot) +"
+  ],
+  [
+   "function icsFor_(poll, slot) {",
+   "/** 확정 메일의 '캘린더에 추가' 버튼 (Windows에서 .ics가 메일 앱으로 열리는 문제 대응) */\nfunction icsUtc_(d, t) {\n  var a = String(d).split('-').map(Number), b = String(t).split(':').map(Number);\n  return new Date(Date.UTC(a[0], a[1] - 1, a[2], b[0] - CFG.TZ_OFFSET_HOURS, b[1]));\n}\nfunction calBtns_(poll, slot) {\n  var s = icsUtc_(slot.date, slot.start), e = icsUtc_(slot.date, slot.end);\n  function z(x) { return x.toISOString().replace(/[-:]/g, '').replace(/\\.\\d{3}/, ''); }\n  var det = [poll.meetLink ? '온라인 회의 · Join online: ' + poll.meetLink : '', poll.purpose].filter(String).join('\\n\\n');\n  var g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(poll.title) + '&dates=' + z(s) + '/' + z(e) +\n    '&details=' + encodeURIComponent(det) + '&location=' + encodeURIComponent(poll.place || '') + '&ctz=Asia/Seoul';\n  var o = 'https://outlook.office.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject=' + encodeURIComponent(poll.title) +\n    '&startdt=' + encodeURIComponent(s.toISOString()) + '&enddt=' + encodeURIComponent(e.toISOString()) + '&body=' + encodeURIComponent(det) + '&location=' + encodeURIComponent(poll.place || '');\n  var b = 'display:inline-block;margin:0 8px 8px 0;padding:10px 16px;border-radius:10px;border:1px solid #c9d3e6;color:#004191;text-decoration:none;font-weight:700;font-size:14px';\n  return '<p style=\"margin:0 0 6px;font-size:14px\"><b>내 캘린더에 추가 · Add to calendar</b></p>' +\n    '<div style=\"margin:0 0 6px\"><a href=\"' + esc_(g) + '\" style=\"' + b + '\">Google 캘린더</a><a href=\"' + esc_(o) + '\" style=\"' + b + '\">Outlook</a></div>' +\n    '<p style=\"margin:0 0 16px;font-size:12px;color:#5b6782\">다른 캘린더(두레이 등)는 첨부한 .ics 파일을 캘린더에서 \\'가져오기\\'로 추가하십시오. · For other calendars, import the attached .ics file.</p>';\n}\nfunction icsFor_(poll, slot) {"
+  ],
+  [
+   "    var x = new Date(Date.UTC(a[0], a[1] - 1, a[2], b[0] - CFG.TZ_OFFSET_HOURS, b[1]));\n    return x.toISOString()",
+   "    var x = icsUtc_(d, t);\n    return x.toISOString()"
+  ],
+  [
+   "    (poll.place ? '\\n장소 · Venue: ' + poll.place : '') + (poll.meetLink ? '\\n온라인 회의 · Join online: ' + poll.meetLink : '') + '\\n\\n' + link;",
+   "    (poll.place ? '\\n장소 · Venue: ' + poll.place : '') + (poll.meetLink ? '\\n온라인 회의 · Join online: ' + poll.meetLink : '') + '\\n\\n캘린더 추가: 첨부한 .ics 파일을 캘린더에서 가져오기 · Import the attached .ics file\\n\\n' + link;"
+  ]
+ ],
+ "html": []
+}
