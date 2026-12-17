@@ -1,0 +1,62 @@
+{
+ "js": [
+  [
+   "'finalSlot', 'createdAt', 'owner', 'calEvent'],",
+   "'finalSlot', 'createdAt', 'owner', 'calEvent', 'meetLink'],"
+  ],
+  [
+   "function apiAdminFinalize(key, pollId, slotId, notify, place) {",
+   "function apiAdminFinalize(key, pollId, slotId, notify, place, link) {"
+  ],
+  [
+   "    if (notify && placeTbd_(poll.place))",
+   "    if (link !== undefined && link !== null) { link = String(link).trim(); if (link && !/^https:\\/\\/\\S+$/i.test(link)) throw new Error('회의 링크는 https://로 시작해야 합니다.'); poll.meetLink = clip_(link, 500); update_('Polls', poll._row, { meetLink: poll.meetLink }); }\n    if (notify && placeTbd_(poll.place))"
+  ],
+  [
+   "deadline: poll.deadline, status: poll.status, finalSlot: poll.finalSlot },",
+   "deadline: poll.deadline, status: poll.status, finalSlot: poll.finalSlot, meetLink: poll.finalSlot ? (poll.meetLink || '') : '' },"
+  ],
+  [
+   "    (poll.place ? '<p style=\"margin:0 0 8px;font-size:14px\"><b>장소 · Venue</b> ' + esc_(poll.place) + '</p>' : '') +\n    '<p style=\"margin:0 0 16px;font-size:14px\">첨부한",
+   "    (poll.place ? '<p style=\"margin:0 0 8px;font-size:14px\"><b>장소 · Venue</b> ' + esc_(poll.place) + '</p>' : '') +\n    (poll.meetLink ? '<p style=\"margin:0 0 8px;font-size:14px\"><b>온라인 회의 · Join online</b> <a href=\"' + esc_(poll.meetLink) + '\" style=\"color:#004191;font-weight:600;word-break:break-all\">' + esc_(poll.meetLink) + '</a></p>' : '') +\n    '<p style=\"margin:0 0 16px;font-size:14px\">첨부한"
+  ],
+  [
+   "    (poll.place ? '\\n장소 · Venue: ' + poll.place : '') + '\\n\\n' + link;\n  return { subject: '[일정 확정",
+   "    (poll.place ? '\\n장소 · Venue: ' + poll.place : '') + (poll.meetLink ? '\\n온라인 회의 · Join online: ' + poll.meetLink : '') + '\\n\\n' + link;\n  return { subject: '[일정 확정"
+  ],
+  [
+   "var desc = [poll.purpose, poll.desc, '주최:",
+   "var desc = [poll.meetLink ? '온라인 회의: ' + poll.meetLink : '', poll.purpose, poll.desc, '주최:"
+  ],
+  [
+   "    'DESCRIPTION:' + tx([poll.purpose, poll.desc].filter(String).join('\\n\\n')),",
+   "    'DESCRIPTION:' + tx([poll.meetLink ? '온라인 회의 · Join online: ' + poll.meetLink : '', poll.purpose, poll.desc].filter(String).join('\\n\\n')),\n    poll.meetLink ? 'URL:' + poll.meetLink : '',"
+  ],
+  [
+   "'END:VEVENT', 'END:VCALENDAR'\n  ].join('\\r\\n');",
+   "'END:VEVENT', 'END:VCALENDAR'\n  ].filter(String).join('\\r\\n');"
+  ],
+  [
+   "notify: { type: 'boolean' }, place: { type: 'string',",
+   "notify: { type: 'boolean' }, meeting_link: { type: 'string', description: 'Zoom 등 온라인 회의 주소(https://). 확정 메일·캘린더에 들어간다.' }, place: { type: 'string',"
+  ],
+  [
+   "apiAdminFinalize(key, a.poll_id, a.slot_id, !!a.notify, a.place) };",
+   "apiAdminFinalize(key, a.poll_id, a.slot_id, !!a.notify, a.place, a.meeting_link) };"
+  ]
+ ],
+ "html": [
+  [
+   "    <label style=\"display:flex;gap:8px;align-items:center;font-weight:500\"><input type=\"checkbox\" id=\"fin-mail\"",
+   "    <label for=\"fin-z\">온라인 회의 링크 <span class=\"sub\">(Zoom 등, 선택)</span></label><input id=\"fin-z\" maxlength=\"500\" value=\"${esc(p.meetLink || '')}\" placeholder=\"https://kaist.zoom.us/j/...\">\n    <label style=\"display:flex;gap:8px;align-items:center;font-weight:500\"><input type=\"checkbox\" id=\"fin-mail\""
+  ],
+  [
+   "const n = await act('apiAdminFinalize', '확정', A.pid, A.fin, mail, pl);",
+   "const zl = (($('#fin-z') || {}).value || '').trim(); if (zl && !/^https:\\/\\/\\S+$/i.test(zl)) { toast('회의 링크는 https://로 시작해야 합니다.'); return; } const n = await act('apiAdminFinalize', '확정', A.pid, A.fin, mail, pl, zl);"
+  ],
+  [
+   "<div class=\"meta\" style=\"margin-top:0\">${p.place ? `<span>${esc(t.place)} · ${esc(p.place)}</span>` : ''}",
+   "<div class=\"meta\" style=\"margin-top:0\">${p.place ? `<span>${esc(t.place)} · ${esc(p.place)}</span>` : ''}${p.meetLink ? `<span><a href=\"${esc(p.meetLink)}\" target=\"_blank\" rel=\"noopener\">${L === 'ko' ? '온라인 회의 참여' : 'Join online'}</a></span>` : ''}"
+  ]
+ ]
+}

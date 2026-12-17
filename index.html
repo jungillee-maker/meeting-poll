@@ -186,7 +186,7 @@ function infoCard(d, L) {
   const t = T[L], p = d.poll, fin = p.finalSlot && d.slots.find(s => s.id === p.finalSlot);
   if (!fin && p.status === 'open' && !p.place && !p.deadline && !p.desc) return '';
   return `<section class="card">${fin ? `<div class="final">${esc(t.confirmed)} · ${esc(fFull(fin.date, L))} ${esc(fin.start)}–${esc(fin.end)}</div>` : p.status === 'closed' ? `<div class="final off">${esc(t.closed)}</div>` : ''}
-    <div class="meta" style="margin-top:0">${p.place ? `<span>${esc(t.place)} · ${esc(p.place)}</span>` : ''}${p.deadline ? `<span>${esc(t.dl)} · ${esc(fFull(p.deadline, L))}</span>` : ''}</div>
+    <div class="meta" style="margin-top:0">${p.place ? `<span>${esc(t.place)} · ${esc(p.place)}</span>` : ''}${p.meetLink ? `<span><a href="${esc(p.meetLink)}" target="_blank" rel="noopener">${L === 'ko' ? '온라인 회의 참여' : 'Join online'}</a></span>` : ''}${p.deadline ? `<span>${esc(t.dl)} · ${esc(fFull(p.deadline, L))}</span>` : ''}</div>
     ${p.desc ? `<p style="white-space:pre-wrap;margin:12px 0 0">${esc(p.desc)}</p>` : ''}</section>`;
 }
 
@@ -279,6 +279,7 @@ function renderAdmin() {
   const finPanel = finSlot ? `<div class="panel"><b>${esc(fFull(finSlot.date))} ${esc(finSlot.start)}–${esc(finSlot.end)}</b>으로 확정합니다.
     ${isTbd(p.place) ? '<p style="margin:10px 0 0;color:#b45309;font-weight:600">장소가 미정입니다. 안내 메일을 보내기 전에 확정 장소를 정해 주세요.</p>' : ''}
     <label for="fin-ls">확정 장소</label><select id="fin-ls">${PLACES.map(x => `<option${x === p.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${p.place && !PLACES.includes(p.place) ? ' selected' : ''}>직접 입력</option></select><input id="fin-l" maxlength="100" value="${esc(p.place && !PLACES.includes(p.place) ? p.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${p.place && !PLACES.includes(p.place) ? '' : 'display:none'}">
+    <label for="fin-z">온라인 회의 링크 <span class="sub">(Zoom 등, 선택)</span></label><input id="fin-z" maxlength="500" value="${esc(p.meetLink || '')}" placeholder="https://kaist.zoom.us/j/...">
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fin-mail" checked style="width:20px;min-height:20px"> 참석자 ${inv.length}명에게 확정 메일(캘린더 파일 첨부) 발송</label>
     <div class="row" style="margin-top:10px"><button data-act="fincancel">취소</button><button class="pri" data-act="finok" ${A.busy ? 'disabled' : ''}>확정</button></div></div>` : '';
   const invTable = inv.length ? `<div class="scroll"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>상태</th><th></th></tr></thead><tbody>
@@ -500,7 +501,7 @@ document.addEventListener('click', async ev => {
     else if (a === 'delok') { closeModal(); await act('apiAdminDeletePoll', '삭제', A.pid); A.d = null; toast('조사를 삭제했습니다.'); return adminGo('list'); }
     else if (a === 'fin') { A.fin = id; return renderAdmin(); }
     else if (a === 'fincancel') { A.fin = ''; return renderAdmin(); }
-    else if (a === 'finok') { const mail = $('#fin-mail') && $('#fin-mail').checked, fs = $('#fin-ls'), pl = fs ? (fs.value === '__custom' ? ($('#fin-l').value || '').trim() : fs.value) : undefined; if (mail && (isTbd(pl) || (fs && !pl))) { toast('장소가 미정입니다. 확정 장소를 고른 뒤 안내 메일을 보내 주세요.'); const f = $('#fin-ls'); if (f) f.focus(); return; } const n = await act('apiAdminFinalize', '확정', A.pid, A.fin, mail, pl); A.fin = ''; toast(mail ? `확정했습니다. 확정 메일 ${n}건을 보냈습니다.` : '확정했습니다.'); }
+    else if (a === 'finok') { const mail = $('#fin-mail') && $('#fin-mail').checked, fs = $('#fin-ls'), pl = fs ? (fs.value === '__custom' ? ($('#fin-l').value || '').trim() : fs.value) : undefined; if (mail && (isTbd(pl) || (fs && !pl))) { toast('장소가 미정입니다. 확정 장소를 고른 뒤 안내 메일을 보내 주세요.'); const f = $('#fin-ls'); if (f) f.focus(); return; } const zl = (($('#fin-z') || {}).value || '').trim(); if (zl && !/^https:\/\/\S+$/i.test(zl)) { toast('회의 링크는 https://로 시작해야 합니다.'); return; } const n = await act('apiAdminFinalize', '확정', A.pid, A.fin, mail, pl, zl); A.fin = ''; toast(mail ? `확정했습니다. 확정 메일 ${n}건을 보냈습니다.` : '확정했습니다.'); }
     else return;
     A.d = await api('apiAdminGet', BOOT.key, A.pid); renderAdmin();
   } catch (e) {}
