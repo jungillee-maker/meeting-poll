@@ -1,0 +1,58 @@
+{
+ "js": [
+  [
+   "function ss_() { return CFG.SHEET_ID ? SpreadsheetApp.openById(CFG.SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet(); }\nfunction sh_(name) {\n  var s = ss_().getSheetByName(name);",
+   "// 한 요청 안에서는 스프레드시트·시트·행 읽기를 한 번만 (쓰기 시 행 캐시 비움)\nvar SS_ = null, SH_ = {}, ROWS_ = {};\nfunction ss_() { return SS_ || (SS_ = CFG.SHEET_ID ? SpreadsheetApp.openById(CFG.SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet()); }\nfunction sh_(name) {\n  if (SH_[name]) return SH_[name];\n  var s = ss_().getSheetByName(name);"
+  ],
+  [
+   "    s.setFrozenRows(1);\n  }\n",
+   "    s.setFrozenRows(1);\n  }\n  SH_[name] = s;\n"
+  ],
+  [
+   "function rows_(name) {\n  var v = sh_(name).getDataRange().getValues();",
+   "function rows_(name) {\n  if (ROWS_[name]) return ROWS_[name].slice();\n  var v = sh_(name).getDataRange().getValues();"
+  ],
+  [
+   "function rows_(name) {\n  if (ROWS_[name]) return ROWS_[name].slice();\n  var v = sh_(name).getDataRange().getValues();\n  var h = SHEETS[name];\n  var out = [];\n  for (var i = 1; i < v.length; i++) {\n    if (v[i].join('') === '') continue;\n    var o = { _row: i + 1 };\n    for (var j = 0; j < h.length; j++) o[h[j]] = cell_(v[i][j]);\n    out.push(o);\n  }\n  return out;\n}",
+   "function rows_(name) {\n  if (ROWS_[name]) return ROWS_[name].slice();\n  var v = sh_(name).getDataRange().getValues();\n  var h = SHEETS[name];\n  var out = [];\n  for (var i = 1; i < v.length; i++) {\n    if (v[i].join('') === '') continue;\n    var o = { _row: i + 1 };\n    for (var j = 0; j < h.length; j++) o[h[j]] = cell_(v[i][j]);\n    out.push(o);\n  }\n  ROWS_[name] = out;\n  return out.slice();\n}"
+  ],
+  [
+   "function append_(name, obj) {\n  var h = SHEETS[name];",
+   "function append_(name, obj) {\n  ROWS_ = {};\n  var h = SHEETS[name];"
+  ],
+  [
+   "function update_(name, row, obj) {\n  var h = SHEETS[name];",
+   "function update_(name, row, obj) {\n  ROWS_ = {};\n  var h = SHEETS[name];"
+  ],
+  [
+   "    sh_('Invitees').deleteRow(inv._row);\n    return true;",
+   "    sh_('Invitees').deleteRow(inv._row); ROWS_ = {};\n    return true;"
+  ],
+  [
+   "'apiAdminLogin', 'apiAdminSetPw',",
+   "'apiAdminHome', 'apiAdminLogin', 'apiAdminSetPw',"
+  ],
+  [
+   "var API_ = {\n",
+   "var API_ = {\n  apiAdminHome: function () { return apiAdminHome.apply(null, arguments); },\n"
+  ],
+  [
+   "function apiAdminList(key) {",
+   "/** 첫 화면 한 번에: 목록 + 내 정보 + (관리자면) 주최자 목록 */\nfunction apiAdminHome(key) { var me = apiAdminMe(key); return { list: apiAdminList(key), me: me, orgs: me.super ? apiAdminOrgList(key) : null }; }\nfunction apiAdminList(key) {"
+  ]
+ ],
+ "html": [
+  [
+   "try { A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } catch (e) { return fail(e); }",
+   "try { try { const h = await api('apiAdminHome', BOOT.key); A.list = h.list; A.me = h.me; if (h.orgs) A.orgs = h.orgs; } catch (e) { if (errMsg(e) !== '잘못된 요청입니다.') throw e; A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } } catch (e) { return fail(e); }"
+  ],
+  [
+   "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css\">",
+   "<link rel=\"preconnect\" href=\"https://cdn.jsdelivr.net\" crossorigin>\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css\" media=\"print\" onload=\"this.media='all'\">"
+  ],
+  [
+   "function bkLoad() {\n  if (!BK.p) BK.p = api('apiAdminBook', BOOT.key).then(r => {\n    BK.rows =",
+   "function bkLoad() {\n  if (!BK.rows) { try { const c = JSON.parse(localStorage.getItem('mp-bk') || 'null'); if (c && Date.now() - c.t < 12 * 3600e3 && Array.isArray(c.r)) { bkSet(c.r); return; } } catch (e) {} }\n  if (!BK.p) BK.p = api('apiAdminBook', BOOT.key).then(r => {\n    try { localStorage.setItem('mp-bk', JSON.stringify({ t: Date.now(), r: r || [] })); } catch (e) {}\n    bkSet(r);\n  }).catch(() => { BK.p = null; });\n}\nfunction bkSet(r) {\n  {\n    BK.rows ="
+  ]
+ ]
+}

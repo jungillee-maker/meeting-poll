@@ -6,7 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <title>국제협력처 일정조사 앱</title>
 <meta charset="utf-8">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#eef2f8;--paper:#fff;--ink:#14213d;--mute:#5b6782;--line:#dde4ef;--blue:#004191;--blue2:#e3ecf8;--yes:#0b7a53;--yesb:#d9f3e8;--may:#b26a00;--mayb:#fff0d6;--no:#9aa5b8;--acc:#ff6b4a}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1424;--paper:#13203a;--ink:#e8eef9;--mute:#9fb0cc;--line:#24365a;--blue2:#1b3260;--yes:#3fd49b;--yesb:#123d31;--may:#ffc15c;--mayb:#3f3115;--no:#5a6a86}}
@@ -227,7 +228,7 @@ const st = i => i.respondedAt ? '<span class="st r">응답 완료</span>' : i.in
 async function adminGo(view, pid) {
   A.view = view; A.pid = pid || ''; A.fin = '';
   $('#topx').innerHTML = view !== 'list' ? '<button class="lang" data-act="list">← 목록</button>' : '';
-  if (view === 'list') { head('국제협력처 일정조사 앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.'); $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } catch (e) { return fail(e); } if (A.me && !A.me.super) { head('국제협력처 일정조사 앱', `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
+  if (view === 'list') { head('국제협력처 일정조사 앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.'); $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { try { const h = await api('apiAdminHome', BOOT.key); A.list = h.list; A.me = h.me; if (h.orgs) A.orgs = h.orgs; } catch (e) { if (errMsg(e) !== '잘못된 요청입니다.') throw e; A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } } catch (e) { return fail(e); } if (A.me && !A.me.super) { head('국제협력처 일정조사 앱', `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
   if (view === 'poll') { $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.d = await api('apiAdminGet', BOOT.key, pid); } catch (e) { return fail(e); } }
   renderAdmin();
 }
@@ -377,11 +378,17 @@ function gQuick(p) { const en = Math.min(G.E, p.m + G.len); if (!tryAdd(p.date, 
 const AC = { t: 0, seq: 0, items: [], i: -1, el: null };
 const BK = { rows: null, p: null };
 function bkLoad() {
+  if (!BK.rows) { try { const c = JSON.parse(localStorage.getItem('mp-bk') || 'null'); if (c && Date.now() - c.t < 12 * 3600e3 && Array.isArray(c.r)) { bkSet(c.r); return; } } catch (e) {} }
   if (!BK.p) BK.p = api('apiAdminBook', BOOT.key).then(r => {
+    try { localStorage.setItem('mp-bk', JSON.stringify({ t: Date.now(), r: r || [] })); } catch (e) {}
+    bkSet(r);
+  }).catch(() => { BK.p = null; });
+}
+function bkSet(r) {
+  {
     BK.rows = (r || []).map(x => ({ name: x[0] || '', email: x[1] || '', dept: x[2] || '', src: x[3] || 'book', n: String(x[0] || '').toLowerCase(), m: String(x[1] || '').toLowerCase(), d: String(x[2] || '').toLowerCase() }));
     const a = document.activeElement; if (a && a.classList && a.classList.contains('acq') && a.value.trim()) acInput(a);
-  }).catch(() => { BK.p = null; });
-  return BK.p;
+  }
 }
 function bkFind(q) {
   if (!BK.rows) return [];
@@ -472,7 +479,7 @@ document.addEventListener('click', async ev => {
   if (a === 'zroom') { const z = $('#fin-z'), s = $('#fin-ls'); if (z) z.value = A.me.zoom.room; if (s) { s.value = 'Zoom (온라인)'; $('#fin-l').style.display = 'none'; } const za = $('#fin-zauto'); if (za) za.checked = false; return toast('팀 Zoom 회의실 링크를 넣었습니다.'); }
   if (a === 'login') { const pw = $('#pw0').value; if (!pw) return toast('비밀번호를 넣어 주세요.'); b.disabled = true; try { const r = await api('apiAdminLogin', BOOT.raw, pw); sessSet(r.token); if (r.mustChange) return authView(PWCHG_MSG); A.me = null; bkLoad(); return adminGo('list'); } catch (e) { b.disabled = false; return toast(errMsg(e)); } }
   if (a === 'pwset') { const p1 = $('#pw1').value, p2 = $('#pw2').value; if (p1 !== p2) return toast('두 비밀번호가 다릅니다.'); b.disabled = true; try { sessSet(await api('apiAdminSetPw', BOOT.key, p1)); toast('비밀번호를 바꿨습니다.'); A.me = null; bkLoad(); return adminGo('list'); } catch (e) { b.disabled = false; const m = errMsg(e); return m === LOGIN_MSG ? authView(m) : toast(m); } }
-  if (a === 'logout') { try { await api('apiAdminLogout', BOOT.key); } catch (e) {} return authView(LOGIN_MSG); }
+  if (a === 'logout') { try { localStorage.removeItem('mp-bk'); } catch (e) {} try { await api('apiAdminLogout', BOOT.key); } catch (e) {} return authView(LOGIN_MSG); }
   if (a === 'opw') { const o = (A.orgs || []).find(x => x.id === id); if (!o) return; const v = prompt(`${o.name || o.email}님의 초기 비밀번호(내선번호)를 넣으세요. 기존 비밀번호와 로그인은 모두 해제되고, 첫 로그인 때 새 비밀번호로 바꾸게 됩니다.`); if (!v) return; try { await act('apiAdminOrgSetPw', '비밀번호 설정', id, v.trim()); toast('초기 비밀번호를 설정했습니다.'); } catch (e) { return; } return adminGo('list'); }
   if (a === 'zon') { try { location.href = await api('apiAdminZoomStart', BOOT.key); } catch (e) { toast(errMsg(e)); } return; }
   if (a === 'zoff') { if (!confirm('Zoom 연결을 해제할까요? 이미 만든 회의는 그대로 남습니다.')) return; try { await api('apiAdminZoomOff', BOOT.key); A.me = null; } catch (e) { return toast(errMsg(e)); } return adminGo('list'); }
