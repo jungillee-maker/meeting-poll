@@ -268,7 +268,7 @@ function renderAdmin() {
       <div class="g2"><div><label for="f-ls">장소 / 방식</label><select id="f-ls">${PLACES.map(x => `<option${x === g.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${(g.pc || (g.place && !PLACES.includes(g.place))) ? ' selected' : ''}>직접 입력</option></select><input id="f-l" maxlength="100" value="${esc((g.pc || (g.place && !PLACES.includes(g.place))) ? g.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${(g.pc || (g.place && !PLACES.includes(g.place))) ? '' : 'display:none'}"></div>
       <div><label for="f-e">응답 마감일</label><input id="f-e" type="date" value="${esc(g.deadline || '')}"></div></div>
       <h2 style="margin-top:26px">후보 시간</h2>
-      <p class="sub" style="margin:0 0 8px">달력에서 끌어서 시간을 정하거나, 칸을 눌러 아래 길이만큼 바로 넣으세요. 블록은 끌어서 옮기고 아래 끝을 끌어 늘일 수 있습니다.</p>
+      <p class="sub" style="margin:0 0 8px">달력에서 끌어서 시간을 정하거나, 칸을 눌러 아래 회의 길이만큼 바로 넣으세요. 블록은 끌어서 옮기고 아래 끝을 끌어 늘일 수 있습니다.</p>
       <div id="gwrap"></div>
       <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;font-size:14px">직접 입력</summary><div class="slotadd" style="margin-top:10px"><div class="d"><label for="s-d">날짜</label><input id="s-d" type="date" value="${esc(g.ld || today())}"></div>
       <div><label for="s-s">시작</label><input id="s-s" type="time" step="600" value="${esc(g.ls || '10:00')}"></div>
@@ -309,7 +309,7 @@ function renderAdmin() {
     ${finPanel}</section>` + results(d, 'ko', true) + '</div>';
 }
 /* ── 후보 시간 주간 달력 ── */
-const G = { wk: '', len: 60, wkend: false, sel: '', drag: null, H: 22, S: 8 * 60, E: 20 * 60, STEP: 30 };
+const G = { wk: '', len: 30, wkend: false, sel: '', drag: null, H: 22, S: 8 * 60, E: 20 * 60, STEP: 30 };
 const addD = (d, n) => { const p = pd(d); const t = new Date(p.y, p.m - 1, p.d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 const monday = d => addD(d, -((pd(d).w + 6) % 7));
 const m2t = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -326,9 +326,9 @@ function renderGrid() {
     return `<div class="gblk${ghost ? ' ghost' : ''}${!ghost && G.sel === s.k ? ' sel' : ''}" data-k="${esc(s.k || '')}" style="top:${top}px;height:${Math.max(h - 2, 10)}px">${esc(s.start)}–${esc(s.end)}${ghost ? '' : `<button type="button" class="x" data-act="gx" data-id="${esc(s.k)}" aria-label="삭제">✕</button><div class="h"></div>`}</div>`; };
   const dr = G.drag;
   let html = `<div class="gbar"><button type="button" class="sm" data-act="gprev" aria-label="이전 주">‹</button><span class="wk">${esc(fD(days[0]))} – ${esc(fD(days[nd - 1]))}</span><button type="button" class="sm" data-act="gnext" aria-label="다음 주">›</button><button type="button" class="sm ghost" data-act="gtoday">이번 주</button><span class="sp"></span>
-    <span class="sub">길이</span><span class="seg2">${[30, 60, 90, 120].map(v => `<button type="button" data-act="glen" data-v="${v}" class="${G.len === v ? 'on' : ''}">${v < 60 ? v + '분' : (v / 60) + '시간'}</button>`).join('')}</span>
+    <span class="sub">회의 길이</span><span class="seg2">${[30, 60, 90, 120].map(v => `<button type="button" data-act="glen" data-v="${v}" class="${G.len === v ? 'on' : ''}">${v < 60 ? v + '분' : (v / 60) + '시간'}</button>`).join('')}</span>
     <button type="button" class="sm ghost" data-act="gwkend">${G.wkend ? '주말 숨기기' : '주말 보기'}</button>
-    <button type="button" class="sm" data-act="gweek" ${G.sel ? '' : 'disabled'}>고른 시간 평일 모두 적용</button></div>`;
+    <button type="button" class="sm" data-act="gweek" ${G.sel ? '' : 'disabled'}>선택 시간 평일 모두 적용</button></div>`;
   html += `<div class="grid" style="--nd:${nd}"><div class="ghd"></div>${days.map(d => `<div class="ghd${d < td ? ' past' : ''}${d === td ? ' today' : ''}">${esc(fD(d))}</div>`).join('')}`;
   html += `<div class="gtm" style="height:${hgt}px">${Array.from({ length: rows / 2 }, (_, i) => i ? `<span style="top:${i * 2 * G.H}px">${G.S / 60 + i}</span>` : '').join('')}</div>`;
   html += days.map(d => `<div class="gcol${d < td ? ' past' : ''}" data-d="${d}" style="height:${hgt}px">${A.draft.slots.filter(s => s.date === d && !(dr && dr.k === s.k && dr.moved)).map(s => blk(s)).join('')}${dr && dr.moved && dr.ghost && dr.ghost.date === d ? blk(dr.ghost, true) : ''}</div>`).join('');
