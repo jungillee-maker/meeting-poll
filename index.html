@@ -129,7 +129,7 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 <div class="modal" id="modal"><div class="card" id="mbody"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>const EXEC = 'https://script.google.com/macros/s/AKfycbxXGKH3Z24HrE0aZVwoTejfpbPTVVcujnKBg3_-Wg4R_qNCVfvxf_A5fpRyw4qNjTjwgw/exec';
-const BOOT = (() => { const q = new URLSearchParams(location.search); const t = (q.get('t') || '').slice(0, 64), k = q.get('admin') || ''; return t ? { mode: 'respond', token: t } : k ? { mode: 'admin', key: k } : { mode: 'invalid' }; })();</script>
+const BOOT = (() => { const q = new URLSearchParams(location.search); const t = (q.get('t') || '').slice(0, 64), k = q.get('admin') || ''; return q.get('zoomcb') ? { mode: 'zoomcb', code: q.get('code') || '', state: q.get('state') || '' } : t ? { mode: 'respond', token: t } : k ? { mode: 'admin', key: k } : { mode: 'invalid' }; })();</script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -241,6 +241,7 @@ function renderAdmin() {
       <div class="list" style="margin-top:16px">${items || '<div class="empty">아직 만든 일정 조사가 없습니다.</div>'}</div></section>
       ${A.me && A.me.super ? `<section class="card"><div class="row"><h2 style="margin:0">주최자 관리</h2><span class="sp"></span><span class="sub">주최자마다 전용 주소가 있고 자기 조사만 봅니다. 이 관리자 주소는 전체를 봅니다.</span></div>
       <div class="scroll" style="margin-top:12px"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>조사</th><th></th></tr></thead><tbody>${(A.orgs || []).map(o => `<tr><td><b>${esc(o.name || '—')}</b></td><td>${esc(o.email)}</td><td>${o.polls}</td><td style="text-align:end;white-space:nowrap"><button class="ghost sm" data-act="olink" data-id="${esc(o.id)}">주소 복사</button><button class="ghost sm" data-act="omail" data-id="${esc(o.id)}">주소 메일 발송</button><button class="ghost sm" data-act="omcp" data-id="${esc(o.id)}">커넥터 주소</button><button class="ghost sm" data-act="oreset" data-id="${esc(o.id)}">재발급</button><button class="ghost sm danger" data-act="odel" data-id="${esc(o.id)}">삭제</button></td></tr>`).join('') || '<tr><td colspan="4" class="sub">아직 추가한 주최자가 없습니다.</td></tr>'}</tbody></table></div>
+      <div class="row" style="margin-top:14px;align-items:center"><b>Zoom 자동 생성</b><span class="sub">${A.me.zoom && A.me.zoom.connected ? `연결됨 · ${esc(A.me.zoom.user || '')}` : A.me.zoom && A.me.zoom.ready ? '앱 키 등록됨 · 연결 필요' : '앱 키 미등록'}</span><span class="sp"></span>${A.me.zoom && A.me.zoom.ready ? `<button class="ghost sm" data-act="zon">${A.me.zoom.connected ? '다시 연결' : 'Zoom 연결'}</button>` : ''}${A.me.zoom && A.me.zoom.connected ? '<button class="ghost sm" data-act="zoff">연결 해제</button>' : ''}</div>
       <div class="ac" style="margin-top:14px"><input class="acq" data-target="#orgq" placeholder="이름으로 찾아 추가 (예: 김소영)" autocomplete="off"><div class="acl" hidden></div></div>
       <div class="row" style="margin-top:8px"><input id="orgq" placeholder="이름 이메일 (예: 홍길동 hong@kaist.ac.kr)" style="flex:1;min-width:220px"><button class="pri" data-act="oadd" ${A.busy ? 'disabled' : ''}>주최자 추가</button></div></section>` : ''}
       <section class="card sub">① 새 일정 조사에 회의 정보·후보 시간·참석자를 입력 → ② ‘초대 메일 발송’ → ③ 응답이 실시간 집계됨 → ④ 미응답자 리마인드 → ⑤ ‘이 시간으로 확정’ 시 확정 메일(캘린더 파일 첨부) 발송</section>`;
@@ -279,7 +280,8 @@ function renderAdmin() {
   const finPanel = finSlot ? `<div class="panel"><b>${esc(fFull(finSlot.date))} ${esc(finSlot.start)}–${esc(finSlot.end)}</b>으로 확정합니다.
     ${isTbd(p.place) ? '<p style="margin:10px 0 0;color:#b45309;font-weight:600">장소가 미정입니다. 안내 메일을 보내기 전에 확정 장소를 정해 주세요.</p>' : ''}
     <label for="fin-ls">확정 장소</label><select id="fin-ls">${PLACES.map(x => `<option${x === p.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${p.place && !PLACES.includes(p.place) ? ' selected' : ''}>직접 입력</option></select><input id="fin-l" maxlength="100" value="${esc(p.place && !PLACES.includes(p.place) ? p.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${p.place && !PLACES.includes(p.place) ? '' : 'display:none'}">
-    <label for="fin-z">온라인 회의 링크 <span class="sub">(Zoom 등, 선택)</span></label><input id="fin-z" maxlength="500" value="${esc(p.meetLink || '')}" placeholder="https://kaist.zoom.us/j/...">
+    ${A.me && A.me.zoom && A.me.zoom.connected ? `<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:12px"><input type="checkbox" id="fin-zauto" ${isZoomP(p.place) ? 'checked' : ''} style="width:20px;min-height:20px"> Zoom 회의 자동 생성 <span class="sub">(${esc(A.me.zoom.user || '팀 공용 계정')})</span></label>` : ''}
+    <label for="fin-z">온라인 회의 링크 직접 입력 <span class="sub">(선택, 자동 생성 대신 쓸 때)</span></label><input id="fin-z" maxlength="500" value="${esc(p.meetLink || '')}" placeholder="https://kaist.zoom.us/j/...">
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fin-mail" checked style="width:20px;min-height:20px"> 참석자 ${inv.length}명에게 확정 메일(캘린더 파일 첨부) 발송</label>
     <div class="row" style="margin-top:10px"><button data-act="fincancel">취소</button><button class="pri" data-act="finok" ${A.busy ? 'disabled' : ''}>확정</button></div></div>` : '';
   const invTable = inv.length ? `<div class="scroll"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>상태</th><th></th></tr></thead><tbody>
@@ -410,7 +412,8 @@ function acPick(b) {
   else { lines.push(`${x.name || ''} ${x.email}`.trim()); ta.value = ta.tagName === 'INPUT' ? lines[lines.length - 1] : lines.join('\n'); if (ta.id === 'addinv') A.addinv = ta.value; else if (ta.id === 'f-i') A.draft.inv = ta.value; }
   inp.value = ''; b.closest('.acl').hidden = true; inp.focus();
 }
-const PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실', '미정'];
+const PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실', 'Zoom (온라인)', '미정'];
+const isZoomP = p => /zoom|줌/i.test(String(p || ''));
 const isTbd = p => /^\s*(미정|TBD)\s*$/i.test(String(p || ''));
 function placeVal() { const s = $('#f-ls'); if (!s) return ''; return s.value === '__custom' ? ($('#f-l').value || '').trim() : s.value; }
 function keepDraft() { const v = id => { const e = $(id); return e ? e.value : ''; }; Object.assign(A.draft, { title: v('#f-t'), purpose: v('#f-p'), desc: v('#f-d'), place: placeVal(), pc: ($('#f-ls') || {}).value === '__custom', deadline: v('#f-e'), inv: v('#f-i'), ld: v('#s-d'), ls: v('#s-s'), le: v('#s-e') }); }
@@ -455,6 +458,8 @@ document.addEventListener('click', async ev => {
   if (a === 'new') return adminGo('new');
   if (a === 'open') return adminGo('poll', id);
   if (a === 'olink' || a === 'omcp') { const o = (A.orgs || []).find(x => x.id === id); return o && copy(a === 'olink' ? o.link : o.mcp, `${o.name || o.email}님 ${a === 'olink' ? '주최자 주소' : '커넥터 주소'}를 복사했습니다.`); }
+  if (a === 'zon') { try { location.href = await api('apiAdminZoomStart', BOOT.key); } catch (e) { toast(errMsg(e)); } return; }
+  if (a === 'zoff') { if (!confirm('Zoom 연결을 해제할까요? 이미 만든 회의는 그대로 남습니다.')) return; try { await api('apiAdminZoomOff', BOOT.key); A.me = null; } catch (e) { return toast(errMsg(e)); } return adminGo('list'); }
   if (a === 'oadd') { const v = ($('#orgq').value || '').trim(), m = v.match(/[^\s<>,;]+@[^\s<>,;]+/); if (!m) return toast('이름과 이메일을 넣어 주세요.'); const nm = v.replace(m[0], '').replace(/[<>,;]/g, ' ').trim(); try { await act('apiAdminOrgAdd', '추가', nm, m[0]); toast(`${nm || m[0]}님을 주최자로 추가했습니다. ‘주소 메일 발송’으로 안내하세요.`); } catch (e) { return; } return adminGo('list'); }
   if (a === 'omail') { const o = (A.orgs || []).find(x => x.id === id); return o && modal(`<h2>주소 메일 발송</h2><p>${esc(o.name || o.email)}님(${esc(o.email)})에게 주최자 주소와 Claude 커넥터 주소를 irt@kaist.edu에서 보냅니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="omailok" data-id="${esc(o.id)}">보내기</button></div>`); }
   if (a === 'omailok') { closeModal(); try { const to = await act('apiAdminOrgMail', '발송', id); toast(`${to}로 주소를 보냈습니다.`); } catch (e) {} return renderAdmin(); }
@@ -501,13 +506,13 @@ document.addEventListener('click', async ev => {
     else if (a === 'delok') { closeModal(); await act('apiAdminDeletePoll', '삭제', A.pid); A.d = null; toast('조사를 삭제했습니다.'); return adminGo('list'); }
     else if (a === 'fin') { A.fin = id; return renderAdmin(); }
     else if (a === 'fincancel') { A.fin = ''; return renderAdmin(); }
-    else if (a === 'finok') { const mail = $('#fin-mail') && $('#fin-mail').checked, fs = $('#fin-ls'), pl = fs ? (fs.value === '__custom' ? ($('#fin-l').value || '').trim() : fs.value) : undefined; if (mail && (isTbd(pl) || (fs && !pl))) { toast('장소가 미정입니다. 확정 장소를 고른 뒤 안내 메일을 보내 주세요.'); const f = $('#fin-ls'); if (f) f.focus(); return; } const zl = (($('#fin-z') || {}).value || '').trim(); if (zl && !/^https:\/\/\S+$/i.test(zl)) { toast('회의 링크는 https://로 시작해야 합니다.'); return; } const n = await act('apiAdminFinalize', '확정', A.pid, A.fin, mail, pl, zl); A.fin = ''; toast(mail ? `확정했습니다. 확정 메일 ${n}건을 보냈습니다.` : '확정했습니다.'); }
+    else if (a === 'finok') { const mail = $('#fin-mail') && $('#fin-mail').checked, fs = $('#fin-ls'), pl = fs ? (fs.value === '__custom' ? ($('#fin-l').value || '').trim() : fs.value) : undefined; if (mail && (isTbd(pl) || (fs && !pl))) { toast('장소가 미정입니다. 확정 장소를 고른 뒤 안내 메일을 보내 주세요.'); const f = $('#fin-ls'); if (f) f.focus(); return; } const zl = (($('#fin-z') || {}).value || '').trim(); if (zl && !/^https:\/\/\S+$/i.test(zl)) { toast('회의 링크는 https://로 시작해야 합니다.'); return; } const za = $('#fin-zauto'), n = await act('apiAdminFinalize', '확정', A.pid, A.fin, mail, pl, zl, za ? (za.checked && !zl) : false); A.fin = ''; toast(mail ? `확정했습니다. 확정 메일 ${n}건을 보냈습니다.` : '확정했습니다.'); }
     else return;
     A.d = await api('apiAdminGet', BOOT.key, A.pid); renderAdmin();
   } catch (e) {}
 });
 document.addEventListener('submit', e => e.preventDefault());
-document.addEventListener('change', e => { if (e.target.id === 'f-ls' || e.target.id === 'fin-ls') { const i = $(e.target.id === 'f-ls' ? '#f-l' : '#fin-l'), c = e.target.value === '__custom'; i.style.display = c ? '' : 'none'; if (c) i.focus(); } });
+document.addEventListener('change', e => { if (e.target.id === 'f-ls' || e.target.id === 'fin-ls') { const i = $(e.target.id === 'f-ls' ? '#f-l' : '#fin-l'), c = e.target.value === '__custom'; if (e.target.id === 'fin-ls' && $('#fin-zauto')) $('#fin-zauto').checked = isZoomP(e.target.value); i.style.display = c ? '' : 'none'; if (c) i.focus(); } });
 document.addEventListener('input', e => { if (e.target.id === 'note') { R.note = e.target.value; R.dirty = true; } if (e.target.id === 'addinv') A.addinv = e.target.value; if (e.target.classList.contains('acq')) acInput(e.target); });
 document.addEventListener('keydown', e => { if (e.target.classList && e.target.classList.contains('acq')) acKey(e); });
 document.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('acq')) setTimeout(() => { const l = e.target.parentNode.querySelector('.acl'); if (l && !l.contains(document.activeElement)) l.hidden = true; }, 150); });
@@ -520,6 +525,7 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM
 
 /* ── 시작 ── */
 if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
+else if (BOOT.mode === 'zoomcb') { head('Zoom 연결', ''); $('#app').innerHTML = '<div class="card empty">Zoom 연결 중…</div>'; (async () => { try { const u = await api('apiZoomCallback', BOOT.code, BOOT.state); $('#app').innerHTML = `<div class="card empty">Zoom 연결이 끝났습니다${u ? ` (${esc(u)})` : ''}. 이 창을 닫고 관리자 화면을 새로고침하세요.</div>`; } catch (e) { fail(e); } history.replaceState(null, '', location.pathname); })(); }
 else if (BOOT.mode === 'admin') { adminGo('list'); bkLoad(); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
 else { head('회의 일정 조사', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
 }
