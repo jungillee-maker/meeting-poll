@@ -225,11 +225,30 @@ async function loadRespond(first) {
 /* ── 주최자 화면 ── */
 const A = { view: 'list', list: [], d: null, pid: '', draft: { slots: [] }, fin: '', busy: false };
 const st = i => i.respondedAt ? '<span class="st r">응답 완료</span>' : i.invitedAt ? '<span class="st s">발송함</span>' : '<span class="st n">미발송</span>';
+/* 마지막으로 본 화면을 기기에 저장해 두고 먼저 보여 준 뒤, 서버 응답이 오면 바꿔 그림 */
+const CK = k => 'mp-c-' + String(BOOT.raw || BOOT.key).slice(0, 10) + '-' + k;
+function cget(k) { try { const c = JSON.parse(localStorage.getItem(CK(k)) || 'null'); return c && Date.now() - c.t < 7 * 864e5 ? c.v : null; } catch (e) { return null; } }
+function cset(k, v) { try { localStorage.setItem(CK(k), JSON.stringify({ t: Date.now(), v })); } catch (e) {} }
+function cclear() { try { Object.keys(localStorage).filter(k => k.startsWith('mp-c-') || k === 'mp-bk').forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+function busyTyping() { const ae = document.activeElement; return ae && ae.closest && ae.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName); }
+function headMe() { if (A.me && !A.me.super) { head('국제협력처 일정조사 앱', `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
 async function adminGo(view, pid) {
   A.view = view; A.pid = pid || ''; A.fin = '';
   $('#topx').innerHTML = view !== 'list' ? '<button class="lang" data-act="list">← 목록</button>' : '';
-  if (view === 'list') { head('국제협력처 일정조사 앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.'); $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { try { const h = await api('apiAdminHome', BOOT.key); A.list = h.list; A.me = h.me; if (h.orgs) A.orgs = h.orgs; } catch (e) { if (errMsg(e) !== '잘못된 요청입니다.') throw e; A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } } catch (e) { return fail(e); } if (A.me && !A.me.super) { head('국제협력처 일정조사 앱', `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
-  if (view === 'poll') { $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.d = await api('apiAdminGet', BOOT.key, pid); } catch (e) { return fail(e); } }
+  if (view === 'list') {
+    head('국제협력처 일정조사 앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.');
+    const c = cget('home'); if (c) { A.list = c.list; A.me = c.me; A.orgs = c.orgs; headMe(); renderAdmin(); } else $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>';
+    try { try { const h = await api('apiAdminHome', BOOT.key); A.list = h.list; A.me = h.me; if (h.orgs) A.orgs = h.orgs; } catch (e) { if (errMsg(e) !== '잘못된 요청입니다.') throw e; A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } }
+    catch (e) { if (c && errMsg(e) !== LOGIN_MSG && errMsg(e) !== PWCHG_MSG) return toast('최신 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return fail(e); }
+    cset('home', { list: A.list, me: A.me, orgs: A.orgs || null });
+    if (A.view !== 'list') return; headMe(); if (c && busyTyping()) return;
+  }
+  if (view === 'poll') {
+    const c = cget('p-' + pid); if (c) { A.d = c; renderAdmin(); } else $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>';
+    try { A.d = await api('apiAdminGet', BOOT.key, pid); } catch (e) { if (c && errMsg(e) !== LOGIN_MSG && errMsg(e) !== PWCHG_MSG) return; return fail(e); }
+    cset('p-' + pid, A.d);
+    if (A.view !== 'poll' || A.pid !== pid || A.fin || (c && busyTyping())) return;
+  }
   renderAdmin();
 }
 const LOGIN_MSG = '로그인이 필요합니다.', PWCHG_MSG = '비밀번호를 새로 정해 주세요.';
@@ -479,7 +498,7 @@ document.addEventListener('click', async ev => {
   if (a === 'zroom') { const z = $('#fin-z'), s = $('#fin-ls'); if (z) z.value = A.me.zoom.room; if (s) { s.value = 'Zoom (온라인)'; $('#fin-l').style.display = 'none'; } const za = $('#fin-zauto'); if (za) za.checked = false; return toast('팀 Zoom 회의실 링크를 넣었습니다.'); }
   if (a === 'login') { const pw = $('#pw0').value; if (!pw) return toast('비밀번호를 넣어 주세요.'); b.disabled = true; try { const r = await api('apiAdminLogin', BOOT.raw, pw); sessSet(r.token); if (r.mustChange) return authView(PWCHG_MSG); A.me = null; bkLoad(); return adminGo('list'); } catch (e) { b.disabled = false; return toast(errMsg(e)); } }
   if (a === 'pwset') { const p1 = $('#pw1').value, p2 = $('#pw2').value; if (p1 !== p2) return toast('두 비밀번호가 다릅니다.'); b.disabled = true; try { sessSet(await api('apiAdminSetPw', BOOT.key, p1)); toast('비밀번호를 바꿨습니다.'); A.me = null; bkLoad(); return adminGo('list'); } catch (e) { b.disabled = false; const m = errMsg(e); return m === LOGIN_MSG ? authView(m) : toast(m); } }
-  if (a === 'logout') { try { localStorage.removeItem('mp-bk'); } catch (e) {} try { await api('apiAdminLogout', BOOT.key); } catch (e) {} return authView(LOGIN_MSG); }
+  if (a === 'logout') { cclear(); try { await api('apiAdminLogout', BOOT.key); } catch (e) {} return authView(LOGIN_MSG); }
   if (a === 'opw') { const o = (A.orgs || []).find(x => x.id === id); if (!o) return; const v = prompt(`${o.name || o.email}님의 초기 비밀번호(내선번호)를 넣으세요. 기존 비밀번호와 로그인은 모두 해제되고, 첫 로그인 때 새 비밀번호로 바꾸게 됩니다.`); if (!v) return; try { await act('apiAdminOrgSetPw', '비밀번호 설정', id, v.trim()); toast('초기 비밀번호를 설정했습니다.'); } catch (e) { return; } return adminGo('list'); }
   if (a === 'zon') { try { location.href = await api('apiAdminZoomStart', BOOT.key); } catch (e) { toast(errMsg(e)); } return; }
   if (a === 'zoff') { if (!confirm('Zoom 연결을 해제할까요? 이미 만든 회의는 그대로 남습니다.')) return; try { await api('apiAdminZoomOff', BOOT.key); A.me = null; } catch (e) { return toast(errMsg(e)); } return adminGo('list'); }

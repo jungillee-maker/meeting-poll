@@ -1,0 +1,21 @@
+{
+ "js": [
+  [
+   "function append_(name, obj) {\n  ROWS_ = {};",
+   "function append_(name, obj) {\n  ROWS_ = {}; bumpGen_();"
+  ],
+  [
+   "function update_(name, row, obj) {\n  ROWS_ = {};",
+   "function update_(name, row, obj) {\n  ROWS_ = {}; bumpGen_();"
+  ],
+  [
+   "sh_('Invitees').deleteRow(inv._row); ROWS_ = {};",
+   "sh_('Invitees').deleteRow(inv._row); ROWS_ = {}; bumpGen_();"
+  ],
+  [
+   "function apiAdminHome(key) { var me = apiAdminMe(key); return { list: apiAdminList(key), me: me, orgs: me.super ? apiAdminOrgList(key) : null }; }",
+   "function apiAdminHome(key) {\n  var me = apiAdminMe(key), c = CacheService.getScriptCache(), ck = 'home_' + Utilities.base64EncodeWebSafe(CUR_.id).slice(0, 60) + '_' + dataGen_();\n  var hit = c.get(ck); if (hit) { try { var h = JSON.parse(hit); h.me = me; return h; } catch (e) {} }\n  var out = { list: apiAdminList(key), me: me, orgs: me.super ? apiAdminOrgList(key) : null };\n  try { c.put(ck, JSON.stringify({ list: out.list, orgs: out.orgs }), 600); } catch (e) {}\n  return out;\n}\n/** 데이터가 바뀔 때마다 세대 번호를 올려 첫 화면 캐시를 무효화 */\nfunction dataGen_() { return CacheService.getScriptCache().get('dgen') || '0'; }\nfunction bumpGen_() { try { CacheService.getScriptCache().put('dgen', Utilities.getUuid().slice(0, 8), 21600); } catch (e) {} }"
+  ]
+ ],
+ "html": []
+}
