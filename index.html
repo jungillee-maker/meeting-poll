@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>회의 일정 조사</title>
+<title>국제협력처 일정조사 앱</title>
 <meta charset="utf-8">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -122,7 +122,7 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 <body>
 <header class="top"><div class="in">
   <div class="brand"><svg viewBox="0 0 26 26" fill="none"><rect x="2" y="4" width="22" height="20" rx="4" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="1.6"/><path d="M2 10h22" stroke="#fff" stroke-width="1.6"/><path d="M8 2v4M18 2v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 16.5l3 3 6-6" stroke="#ff6b4a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="org">KAIST 국제협력팀</span><span class="sp"></span><span id="topx"></span></div>
-  <h1 id="ttl">회의 일정 조사</h1>
+  <h1 id="ttl">국제협력처 일정조사 앱</h1>
   <p id="lead"></p>
 </div></header>
 <main class="main" id="app"><div class="card empty">불러오는 중…</div></main>
@@ -226,7 +226,7 @@ const st = i => i.respondedAt ? '<span class="st r">응답 완료</span>' : i.in
 async function adminGo(view, pid) {
   A.view = view; A.pid = pid || ''; A.fin = '';
   $('#topx').innerHTML = view !== 'list' ? '<button class="lang" data-act="list">← 목록</button>' : '';
-  if (view === 'list') { head('회의 일정 조사', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.'); $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } catch (e) { return fail(e); } if (A.me && !A.me.super) head('회의 일정 조사', `${A.me.name || A.me.email} 님의 일정 조사`); }
+  if (view === 'list') { head('국제협력처 일정조사 앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.'); $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } catch (e) { return fail(e); } if (A.me && !A.me.super) head('국제협력처 일정조사 앱', `${A.me.name || A.me.email} 님의 일정 조사`); }
   if (view === 'poll') { $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>'; try { A.d = await api('apiAdminGet', BOOT.key, pid); } catch (e) { return fail(e); } }
   renderAdmin();
 }
@@ -528,7 +528,7 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM
 if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
 else if (BOOT.mode === 'zoomcb') { head('Zoom 연결', ''); $('#app').innerHTML = '<div class="card empty">Zoom 연결 중…</div>'; (async () => { try { const u = await api('apiZoomCallback', BOOT.code, BOOT.state); $('#app').innerHTML = `<div class="card empty">Zoom 연결이 끝났습니다${u ? ` (${esc(u)})` : ''}. 이 창을 닫고 관리자 화면을 새로고침하세요.</div>`; } catch (e) { fail(e); } history.replaceState(null, '', location.pathname); })(); }
 else if (BOOT.mode === 'admin') { adminGo('list'); bkLoad(); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
-else { head('회의 일정 조사', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
+else { head('국제협력처 일정조사 앱', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
 }
 </script>
 </body>
