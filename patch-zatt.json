@@ -1,0 +1,77 @@
+{
+ "js": [
+  [
+   "Responses: ['pollId', 'token', 'answers', 'comment', 'lang', 'updatedAt', 'by']",
+   "Responses: ['pollId', 'token', 'answers', 'comment', 'lang', 'updatedAt', 'by', 'zoom']"
+  ],
+  [
+   "function apiRespondSave(token, answers, comment, lang) {",
+   "function apiRespondSave(token, answers, comment, lang, zoom) {"
+  ],
+  [
+   "comment: String(comment || '').slice(0, 300), lang: lang === 'en' ? 'en' : 'ko', updatedAt: now, by: '' };",
+   "comment: String(comment || '').slice(0, 300), lang: lang === 'en' ? 'en' : 'ko', updatedAt: now, by: '', zoom: zoom ? '1' : '' };\n    zoomHead_();"
+  ],
+  [
+   "function apiAdminProxySave(key, pollId, token, answers, comment) {",
+   "function apiAdminProxySave(key, pollId, token, answers, comment, zoom) {"
+  ],
+  [
+   "lang: (ex && ex.lang) || 'ko', updatedAt: now, by: 'admin' };",
+   "lang: (ex && ex.lang) || 'ko', updatedAt: now, by: 'admin', zoom: zoom ? '1' : '' };\n    zoomHead_();"
+  ],
+  [
+   "var row = { name: nameOf[r.token], answers: a, comment: r.comment, updatedAt: r.updatedAt, isMe: r.token === myToken, by: r.by || '' };",
+   "var row = { name: nameOf[r.token], answers: a, comment: r.comment, updatedAt: r.updatedAt, isMe: r.token === myToken, by: r.by || '', zoom: r.zoom === '1' };"
+  ],
+  [
+   "if (row.isMe) me = { answers: a, comment: r.comment, lang: r.lang };",
+   "if (row.isMe) me = { answers: a, comment: r.comment, lang: r.lang, zoom: r.zoom === '1' };"
+  ],
+  [
+   "  var o = { total: invs.length, yes: [], maybe: [], no: [], none: [] };",
+   "  var o = { total: invs.length, yes: [], maybe: [], no: [], none: [], zoom: {}, zoomYes: 0 };"
+  ],
+  [
+   "    var v = a[slot.slotId]; (v == 2 ? o.yes : v == 1 ? o.maybe : o.no).push(n);",
+   "    if (x.zoom === '1') { o.zoom[i.token] = 1; if (a[slot.slotId] == 2 || a[slot.slotId] == 1) { n += ' (Zoom)'; if (a[slot.slotId] == 2) o.zoomYes++; } }\n    var v = a[slot.slotId]; (v == 2 ? o.yes : v == 1 ? o.maybe : o.no).push(n);"
+  ],
+  [
+   "return [['참석', 'Attending', at.yes], ['조정 가능', 'If needed', at.maybe],",
+   "return [['참석', 'Attending', at.yes], ['조율 가능', 'If needed', at.maybe],"
+  ],
+  [
+   "'<div style=\"font-size:14px;margin:0 0 6px\"><b>참석 현황 · Attendance</b>　총 ' + at.total + '명 중 ' + at.yes.length + '명 참석' +",
+   "'<div style=\"font-size:14px;margin:0 0 6px\"><b>참석 현황 · Attendance</b>　총 ' + at.total + '명 중 ' + at.yes.length + '명 참석' + (at.zoomYes ? ' (Zoom ' + at.zoomYes + '명)' : '') +"
+  ],
+  [
+   "return '참석 현황 · Attendance: 총 ' + at.total + '명 중 ' + at.yes.length + '명 참석\\n' +",
+   "return '참석 현황 · Attendance: 총 ' + at.total + '명 중 ' + at.yes.length + '명 참석' + (at.zoomYes ? ' (Zoom ' + at.zoomYes + '명)' : '') + '\\n' +"
+  ],
+  [
+   "  var at = attend_(poll, slot);",
+   "  var at = attend_(poll, slot), myZoom = !!(inv.token && at.zoom[inv.token]);"
+  ],
+  [
+   "    '<p style=\"margin:0 0 12px;color:#0b7a53;font-weight:700\">일정이 확정되었습니다 · The meeting time is confirmed</p>' +",
+   "    '<p style=\"margin:0 0 12px;color:#0b7a53;font-weight:700\">일정이 확정되었습니다 · The meeting time is confirmed</p>' +\n    (myZoom ? '<div style=\"margin:0 0 14px;padding:14px 16px;border-radius:12px;background:#e3ecf8;color:#004191;font-size:14px\"><b>Zoom(온라인)으로 참석하시는 것으로 회신하셨습니다.</b> · You replied that you will join via Zoom.<br>' +\n      (poll.meetLink ? '<a href=\"' + esc_(poll.meetLink) + '\" style=\"display:inline-block;margin-top:10px;background:#004191;color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-weight:700\">Zoom 회의 참여 · Join Zoom</a><div style=\"margin-top:6px;font-size:12px;word-break:break-all\">' + esc_(poll.meetLink) + '</div>' : '접속 링크는 주최자가 별도로 안내합니다. · The organizer will send the link.') + '</div>' : '') +"
+  ],
+  [
+   "  var text = poll.title + '\\n\\n확정 일시 · Confirmed: '",
+   "  var text = poll.title + (myZoom ? '\\n\\n[Zoom 참석] ' + (poll.meetLink ? '접속 링크 · Join: ' + poll.meetLink : '접속 링크는 주최자가 별도 안내') : '') + '\\n\\n확정 일시 · Confirmed: '"
+  ],
+  [
+   "    else if (link === '') poll.meetLink = '';\n    update_('Polls', poll._row, { meetLink: poll.meetLink || '', zoomId: poll.zoomId || '' });",
+   "    else if (link === '') poll.meetLink = '';\n    if (!poll.meetLink && hasZoomAtt_(poll, slot)) poll.meetLink = teamRoom_(false);\n    update_('Polls', poll._row, { meetLink: poll.meetLink || '', zoomId: poll.zoomId || '' });"
+  ],
+  [
+   "function attendLines_(at) {",
+   "function hasZoomAtt_(poll, slot) { var at = attend_(poll, slot); return at.yes.concat(at.maybe).some(function (n) { return / \\(Zoom\\)$/.test(n); }); }\nfunction zoomHead_() { try { var rs = sh_('Responses'); if (!String(rs.getRange(1, 8, 1, 1).getValues()[0][0])) rs.getRange(1, 8, 1, 1).setValues([['zoom']]); } catch (e) {} }\nfunction attendLines_(at) {"
+  ],
+  [
+   "      d.board.forEach(function (r) { var a = r.answers[s.id]; (a == 2 ? yes : a == 1 ? maybe : no).push(r.name); });",
+   "      d.board.forEach(function (r) { var a = r.answers[s.id]; (a == 2 ? yes : a == 1 ? maybe : no).push(r.name + (r.zoom ? ' (Zoom)' : '')); });"
+  ]
+ ],
+ "html": []
+}
