@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>국제협력처 일정조사 앱</title>
+<title>KAIST 일정조사앱</title>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" media="print" onload="this.media='all'">
@@ -93,6 +93,22 @@ textarea{min-height:84px;resize:vertical}
 .bar .lab b{white-space:nowrap;font-size:14px}
 .track{height:14px;border-radius:7px;background:var(--line);display:flex;overflow:hidden}
 .track i{display:block;height:100%;transition:width .5s ease}
+.pv{max-width:900px;margin:18px auto 0;font-size:12px;line-height:1.6;color:#5b6782;text-align:center}
+.rtag{font-size:11px;font-weight:700;color:#fff;background:#7c3aed;border-radius:5px;padding:1px 6px;vertical-align:1px}
+.rqok{color:#047857}.rqno{color:#b45309}
+button.rqb{min-height:0;padding:1px 7px;font-size:11px;font-weight:700;border-radius:5px;border:1px dashed #b9c2d6;background:none;color:#8a94ab;vertical-align:1px;cursor:pointer}button.rqb.on{border:1px solid #7c3aed;background:#7c3aed;color:#fff}
+button:disabled{opacity:1;color:#7a849b;background:#eef1f6;border-color:#d5dbe6;box-shadow:none}
+.lt{display:block;font-size:12px;color:var(--mute);margin-top:2px;font-weight:500}
+.rk{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--blue);border:1px solid currentColor;border-radius:5px;padding:0 5px;vertical-align:2px}
+.night{margin-top:4px;font-size:12px;color:#b45309}
+table th:first-child,table td:first-child{position:sticky;left:0;background:var(--paper);z-index:1}
+.cmts{margin-top:14px}.cmts summary{cursor:pointer;font-weight:600;font-size:14px}.cmts li{margin:4px 0;font-size:14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none;font-size:13px}.steps li{padding:4px 10px;border-radius:999px;background:var(--bg);color:var(--mute)}.steps li.ok{background:#d9f3e8;color:#0b5a3e;font-weight:600}.steps li.now{background:#e3ecf8;color:var(--blue);font-weight:700}
+.why{font-size:12px;color:var(--mute);margin:-8px 0 12px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.grp .chip{cursor:pointer}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}.stat div{border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:24px;color:var(--blue)}.stat span{font-size:13px;color:var(--mute)}
+body.big{zoom:1.15}
+@media(max-width:760px){.savebar{position:sticky;bottom:0;background:var(--paper);padding:10px 0 12px;margin-bottom:-12px;border-top:1px solid var(--line);z-index:5}}
 .best .when::after{content:attr(data-best);margin-left:8px;font-size:12px;color:#fff;background:var(--acc);padding:1px 7px;border-radius:5px;vertical-align:2px}
 .final{background:var(--yesb);color:var(--yes);border-radius:12px;padding:14px 16px;font-weight:700;margin-bottom:14px}
 .final.off{background:var(--line);color:var(--mute)}
@@ -140,7 +156,7 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 <body>
 <header class="top"><div class="in">
   <div class="brand"><svg viewBox="0 0 26 26" fill="none"><rect x="2" y="4" width="22" height="20" rx="4" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="1.6"/><path d="M2 10h22" stroke="#fff" stroke-width="1.6"/><path d="M8 2v4M18 2v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 16.5l3 3 6-6" stroke="#ff6b4a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="org">KAIST 국제협력처</span><span class="sp"></span><span id="topx"></span></div>
-  <h1 id="ttl">국제협력처 일정조사 앱</h1>
+  <h1 id="ttl">KAIST 일정조사앱</h1>
   <p id="lead"></p>
 </div></header>
 <main class="main" id="app"><div class="card empty">불러오는 중…</div></main>
@@ -171,30 +187,37 @@ async function copy(text, okMsg) {
 const T = {
   ko: { yes:'가능', may:'조율 가능', no:'불가', mine:'내 응답', pick:'시간대마다 가능 여부를 골라 주세요.', edit:'이미 제출한 응답을 수정할 수 있습니다.', note:'의견 (선택)',
     noteph:'예: 화요일은 오후 3시 이후만 가능합니다', submit:'응답 제출', update:'응답 수정', saved:'응답이 저장되었습니다. 감사합니다.', results:'실시간 응답 현황',
-    resp:n=>`응답 ${n}명`, of:(a,b)=>`${b}명 중 ${a}명 응답`, best:'최다', who:'응답자', cmt:'의견', none:'아직 응답이 없습니다. 응답이 들어오면 바로 표시됩니다.',
+    resp:n=>`응답 ${n}명`, of:(a,b)=>`${b}명 중 ${a}명 응답`, best:'최다', rec:'추천', who:'응답자', cmt:'의견', none:'아직 응답이 없습니다. 응답이 들어오면 바로 표시됩니다.',
     place:'장소', dl:'응답 마감', confirmed:'확정된 일정', closed:'응답이 마감되었습니다.', empty:'하나 이상의 시간대에 응답해 주세요.', you:'(나)', live:'자동 갱신 중',
-    invalid:'링크가 올바르지 않습니다. 받으신 메일의 링크를 다시 확인해 주세요.', hi:n=>`${n}님, 가능한 시간을 알려 주세요.`, lead:'로그인 없이 응답할 수 있으며, 다시 열면 수정할 수 있습니다.',
+    invalid:'링크가 올바르지 않습니다. 받으신 메일의 링크를 다시 확인해 주세요.', hi:n=>`${n}님, 가능한 시간을 알려 주세요.`, local:'현지', ownerOnly:'이 조사의 응답 현황은 주최자만 봅니다.', cmtAll:n=>`의견 모아 보기 (${n})`, rank:n=>`${n}위`, lead:'로그인 없이 응답할 수 있으며, 다시 열면 수정할 수 있습니다.',
+    allyes:'모두 가능', privacy:(c, m, v) => `개인정보 안내 · 회의 일정 조율을 위해 이름·이메일·응답·의견을 받습니다. ${v === 'owner' ? '응답과 의견은 주최자만 봅니다.' : v === 'anon' ? '응답·의견은 다른 참석자에게 이름 없이 보입니다.' : '이름과 응답·의견은 이 조사의 다른 참석자에게도 보입니다.'} 이메일 주소는 다른 참석자에게 보이지 않습니다. 조사가 끝나고 ${m}개월이 지나면 참석자 정보와 응답을 지웁니다.${c ? ` 문의: ${c}` : ''}`,
     unsel:'미선택', fail:'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.', closedErr:'응답이 마감되어 저장하지 못했습니다.', unsaved:'저장되지 않은 변경 사항이 있습니다.', save:'응답 저장', editBtn:'응답 수정', cancel:'취소', done:'제출한 응답입니다. 바꾸려면 ‘응답 수정’을 누르세요.', zoom:'Zoom(온라인)으로 참석', zoomSub:'회의실에 오지 않고 온라인으로 참석하는 경우 체크하세요. 확정되면 접속 링크를 메일로 보내 드립니다.' },
-  en: { yes:'Available', may:'If needed', no:'Unavailable', mine:'Your availability', pick:'Please choose for each time slot.', edit:'You can update your earlier reply.', note:'Comment (optional)',
+  en: { yes:'Available', may:'If needed', no:'Unavailable', mine:'Your availability', pick:'Please mark your availability for each time slot.', edit:'You can change your earlier reply at any time.', note:'Comment (optional)',
     noteph:'e.g. On Tuesday I am free only after 3 pm', submit:'Submit', update:'Update reply', saved:'Your reply has been saved. Thank you.', results:'Live results',
-    resp:n=>`${n} ${n===1?'reply':'replies'}`, of:(a,b)=>`${a} of ${b} replied`, best:'Top', who:'Name', cmt:'Comment', none:'No replies yet. They will appear here as they come in.',
+    resp:n=>`${n} ${n===1?'reply':'replies'}`, of:(a,b)=>`${a} of ${b} replied`, best:'Top', rec:'Best', who:'Name', cmt:'Comment', none:'No replies yet. They will appear here as they come in.',
     place:'Venue', dl:'Reply by', confirmed:'Confirmed time', closed:'This poll is closed.', empty:'Please answer at least one time slot.', you:'(you)', live:'Live',
     invalid:'This link is not valid. Please check the link in your email.', hi:n=>`${n}, please share your availability.`, lead:'No sign-in needed. Open the link again to change your reply.',
+    local:'Your time', ownerOnly:'Only the organizer can see the responses to this poll.', cmtAll:n=>`All comments (${n})`, rank:n=>`#${n}`,
+    allyes:'All available', privacy:(c, m, v) => `Privacy notice · We collect your name, email, availability and comment only to schedule this meeting. ${v === 'owner' ? 'Only the organizer can see your answers and comment.' : v === 'anon' ? 'Other invitees see your answers and comment without your name.' : 'Your name, answers and comment are visible to other invitees of this poll.'} Your email address is never shown to them. Invitee data and replies are deleted ${m} months after the poll ends.${c ? ` Contact: ${c}` : ''}`,
     unsel:'No answer', fail:'Could not save. Please try again shortly.', closedErr:'The poll has closed, so your reply was not saved.', unsaved:'You have unsaved changes.', save:'Save reply', editBtn:'Edit reply', cancel:'Cancel', done:'This is your saved reply. Click “Edit reply” to change it.', zoom:'I will join via Zoom (online)', zoomSub:'Check this if you will join online instead of in person. We will email you the link once the time is confirmed.' }
 };
 
 /* ── 공통: 집계 화면 ── */
 function results(d, L, admin) {
   const t = T[L], slots = d.slots, rs = d.board, n = rs.length;
-  const c = slots.map(s => { let y = 0, m = 0, z = 0; rs.forEach(r => { const v = r.answers[s.id]; if (v === 2) { y++; if (r.zoom) z++; } else if (v === 1) m++; }); return { s, y, m, z, sc: y * 2 + m }; });
+  const rq = d.reqN || 0;
+  const c = slots.map(s => { let y = 0, m = 0, z = 0, q = 0; rs.forEach(r => { const v = r.answers[s.id]; if (v === 2) { y++; if (r.zoom) z++; } else if (v === 1) m++; if (r.req && (v === 2 || v === 1)) q++; }); return { s, y, m, z, q, sc: q * 1000 + y * 2 + m }; });
   const max = Math.max(0, ...c.map(x => x.sc)), fin = d.poll.finalSlot;
+  const order = c.filter(x => x.sc > 0).map(x => x.sc).sort((a, b) => b - a), rankOf = x => slots.length >= 3 && x.sc > 0 && x.sc !== max ? order.indexOf(x.sc) + 1 : 0;
   const bars = c.map(x => `<div class="bar ${x.sc === max && max > 0 && !fin ? 'best' : ''}">
-    <div class="lab"><span class="when" data-best="${esc(t.best)}">${esc(fD(x.s.date, L))}<small>${esc(x.s.start)}–${esc(x.s.end)}</small></span><b>${esc(t.yes)} ${x.y}${x.z ? ` <span class="ztag">Zoom ${x.z}</span>` : ''} · ${esc(t.may)} ${x.m}</b></div>
+    <div class="lab"><span class="when" data-best="${esc(rq ? t.rec : t.best)}">${esc(fD(x.s.date, L))}<small>${esc(x.s.start)}–${esc(x.s.end)}</small>${!fin && rankOf(x) && rankOf(x) <= 3 ? `<span class="rk">${esc(t.rank(rankOf(x)))}</span>` : ''}</span><b>${esc(t.yes)} ${x.y}${x.z ? ` <span class="ztag">Zoom ${x.z}</span>` : ''} · ${esc(t.may)} ${x.m}${admin && rq ? ` · <span class="${x.q === rq ? 'rqok' : 'rqno'}">필수 ${x.q}/${rq}</span>` : ''}</b></div>
     <div class="track"><i style="width:${x.y / Math.max(n,1) * 100}%;background:var(--yes)"></i><i style="width:${x.m / Math.max(n,1) * 100}%;background:var(--may)"></i></div>
+    ${admin ? (() => { const n = nightOf(x.s, rs); return n.length ? `<div class="night">🌙 현지 심야: ${esc(n.join(', '))}</div>` : ''; })() : ''}
     ${admin && d.poll.status !== 'final' ? `<div style="margin-top:6px"><button class="ghost sm" data-act="fin" data-id="${esc(x.s.id)}">이 시간으로 확정</button></div>` : ''}</div>`).join('');
   const mk = v => v === 2 ? '<span class="m2">●</span>' : v === 1 ? '<span class="m1">▲</span>' : v === 0 ? '<span class="m0">✕</span>' : '<span class="m0">–</span>';
   const grid = n ? `<div class="scroll" style="margin-top:22px"><table><thead><tr><th>${esc(t.who)}</th>${slots.map(s => `<th>${esc(fD(s.date, L))}<br>${esc(s.start)}</th>`).join('')}<th>${esc(t.cmt)}</th></tr></thead>
-    <tbody>${rs.map(r => `<tr class="${r.isMe ? 'me' : ''}"><td><b>${esc(r.name)}</b>${r.zoom ? ' <span class="ztag">Zoom</span>' : ''}${r.isMe ? ` <span class="sub">${esc(t.you)}</span>` : ''}${r.by === 'admin' ? ` <span class="sub">(${L === 'en' ? 'entered by organizer' : '주최자 입력'})</span>` : ''}</td>${slots.map(s => `<td>${mk(r.answers[s.id])}</td>`).join('')}<td class="note">${esc(r.comment)}</td></tr>`).join('')}</tbody></table></div>
+    <tbody>${rs.map(r => `<tr class="${r.isMe ? 'me' : ''}"><td><b>${esc(r.name)}</b>${admin && r.req ? ' <span class="rtag">필수</span>' : ''}${r.zoom ? ' <span class="ztag">Zoom</span>' : ''}${r.isMe ? ` <span class="sub">${esc(t.you)}</span>` : ''}${r.by === 'admin' ? ` <span class="sub">(${L === 'en' ? 'entered by organizer' : '주최자 입력'})</span>` : ''}</td>${slots.map(s => `<td>${mk(r.answers[s.id])}</td>`).join('')}<td class="note">${esc(r.comment)}</td></tr>`).join('')}</tbody></table></div>
+    ${(() => { const cm = rs.filter(r => r.comment); return cm.length >= 2 ? `<details class="cmts"><summary>${esc(t.cmtAll(cm.length))}</summary><ul>${cm.map(r => `<li><b>${esc(r.name)}</b> ${esc(r.comment)}</li>`).join('')}</ul></details>` : ''; })()}
     <div class="legend"><span class="m2">● ${esc(t.yes)}</span><span class="m1">▲ ${esc(t.may)}</span><span>✕ ${esc(t.no)} · – ${esc(t.unsel)}</span></div>`
     : `<div class="empty">${esc(t.none)}</div>`;
   return `<section class="card"><div class="row"><h2 style="margin:0">${esc(t.results)}</h2><span class="sp"></span><span class="live">${esc(t.live)}</span><span class="sub">${esc(d.invited ? t.of(n, d.invited) : t.resp(n))}</span></div>
@@ -208,24 +231,34 @@ function infoCard(d, L) {
     ${p.desc ? `<p style="white-space:pre-wrap;margin:12px 0 0">${esc(p.desc)}</p>` : ''}</section>`;
 }
 
+/* ── 시간대 ── */
+const myTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } };
+const kstMs = (d, t) => { const [y, m, dd] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number); return Date.UTC(y, m - 1, dd, h - 9, mi); };
+function tzHM(ms, tz) { try { const o = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }; if (tz) o.timeZone = tz; return new Intl.DateTimeFormat('en-GB', o).format(new Date(ms)); } catch (e) { return ''; } }
+function tzDay(ms, tz) { try { const o = { month: 'short', day: 'numeric' }; if (tz) o.timeZone = tz; return new Intl.DateTimeFormat('en-US', o).format(new Date(ms)); } catch (e) { return ''; } }
+/** 브라우저 시간대가 한국과 다르면 현지 시각 문자열 */
+function localT(s, L) { const a = kstMs(s.date, s.start), b = kstMs(s.date, s.end); if (new Date(a).getTimezoneOffset() === -540) return ''; const z = (() => { try { return new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(new Date(a)).find(p => p.type === 'timeZoneName').value; } catch (e) { return ''; } })(); const kd = Number(s.date.slice(8)), ld = new Date(a).getDate(); return `${tzHM(a)}–${tzHM(b)}${z ? ' ' + z : ''}${ld !== kd ? ' (' + tzDay(a) + ')' : ''}`; }
+/** 주최자용: 해외 응답자의 현지 시각이 22~7시인 사람 */
+function nightOf(s, rs) { return rs.filter(r => r.tz && r.tz !== 'Asia/Seoul' && r.answers[s.id] !== 0).map(r => { const h = tzHM(kstMs(s.date, s.start), r.tz); const hh = +h.slice(0, 2); return hh >= 22 || hh < 7 ? `${r.name}(${h})` : ''; }).filter(Boolean); }
 /* ── 참석자 화면 ── */
 const R = { d: null, sel: {}, note: '', dirty: false, L: 'ko', busy: false, editing: false, zoom: false };
 function guessLang() { try { const s = localStorage.getItem('mp-lang'); if (s) return s; } catch (e) {} return /^ko/i.test(navigator.language || 'ko') ? 'ko' : 'en'; }
 function renderRespond() {
   const d = R.d, L = R.L, t = T[L];
-  $('#topx').innerHTML = `<button class="lang" data-act="lang">${L === 'ko' ? 'English' : '한국어'}</button>`;
+  $('#topx').innerHTML = `<button class="lang" data-act="big" aria-pressed="${document.body.classList.contains('big')}" title="${L === 'ko' ? '글자 크게 보기' : 'Larger text'}">${L === 'ko' ? '가+' : 'A+'}</button> <button class="lang" data-act="lang">${L === 'ko' ? 'English' : '한국어'}</button>`;
   document.documentElement.lang = L;
   if (!d) return;
   head(d.poll.title, d.poll.purpose || '');
   const open = d.poll.status === 'open';
   const ed = !d.me || R.editing, dis = ed ? '' : ' disabled';
   const form = open ? `<section class="card"><h2>${esc(d.myName ? t.hi(d.myName) : t.mine)}</h2><p class="sub" style="margin-top:-6px">${esc(!ed ? t.done : d.me ? t.pick + ' ' + t.edit : t.pick + ' ' + t.lead)}</p>
-    <div class="resp">${d.slots.map(s => { const v = R.sel[s.id]; return `<div class="rs"><div class="when">${esc(fD(s.date, L))}<small>${esc(s.start)}–${esc(s.end)}</small></div>
+    ${ed && d.slots.length > 1 ? `<div class="row" style="margin:-4px 0 10px"><span class="sp"></span><button class="ghost sm" data-act="allyes">${esc(t.allyes)}</button></div>` : ''}
+    <div class="resp">${d.slots.map(s => { const v = R.sel[s.id], lt = localT(s, L); return `<div class="rs"><div class="when">${esc(fD(s.date, L))}<small>${esc(s.start)}–${esc(s.end)}</small>${lt ? `<span class="lt">${esc(t.local)} ${esc(lt)}</span>` : ''}</div>
       <div class="seg" role="group"><button data-act="v" data-id="${esc(s.id)}" data-v="2" class="${v === 2 ? 'on2' : ''}" aria-pressed="${v === 2}"${dis}>${esc(t.yes)}</button><button data-act="v" data-id="${esc(s.id)}" data-v="1" class="${v === 1 ? 'on1' : ''}" aria-pressed="${v === 1}"${dis}>${esc(t.may)}</button><button data-act="v" data-id="${esc(s.id)}" data-v="0" class="${v === 0 ? 'on0' : ''}" aria-pressed="${v === 0}"${dis}>${esc(t.no)}</button></div></div>`; }).join('')}</div>
     ${isZoomP(d.poll.place) ? '' : `<label class="zchk"><input type="checkbox" id="rzoom" data-act="rzoom"${R.zoom ? ' checked' : ''}${dis}><span><b>💻 ${esc(t.zoom)}</b><small>${esc(t.zoomSub)}</small></span></label>`}
     <label for="note">${esc(t.note)}</label><input id="note" maxlength="300" value="${esc(R.note)}" placeholder="${esc(t.noteph)}"${dis}>
-    <div class="row" style="margin-top:16px"><span class="sub">${R.dirty && d.me ? esc(t.unsaved) : ''}</span><span class="sp"></span>${ed ? `${d.me ? `<button data-act="cancel">${esc(t.cancel)}</button>` : ''}<button class="pri" data-act="save" ${R.busy ? 'disabled' : ''}>${esc(t.save)}</button>` : `<button class="pri" data-act="edit">${esc(t.editBtn)}</button>`}</div></section>` : '';
-  $('#app').innerHTML = infoCard(d, L) + (form ? `<div class="duo">${form}${results(d, L, false)}</div>` : results(d, L, false));
+    <div class="row savebar" style="margin-top:16px"><span class="sub">${R.dirty && d.me ? esc(t.unsaved) : ''}</span><span class="sp"></span>${ed ? `${d.me ? `<button data-act="cancel">${esc(t.cancel)}</button>` : ''}<button class="pri" data-act="save" ${R.busy ? 'disabled' : ''}>${esc(t.save)}</button>` : `<button class="pri" data-act="edit">${esc(t.editBtn)}</button>`}</div></section>` : '';
+  $('#app').innerHTML = infoCard(d, L) + (d.poll.vis === 'owner' ? (form || '') + `<section class="card sub">${esc(t.ownerOnly)}</section>` : form ? `<div class="duo">${form}${results(d, L, false)}</div>` : results(d, L, false)) + `<p class="pv">${esc(t.privacy(d.contact || '', Math.round((d.keepDays || 180) / 30), d.poll.vis))}</p>`;
 }
 async function loadRespond(first) {
   try {
@@ -246,46 +279,50 @@ const st = i => i.respondedAt ? '<span class="st r">응답 완료</span>' : i.in
 const CK = k => 'mp-c-' + String(BOOT.raw || BOOT.key).slice(0, 10) + '-' + k;
 function cget(k) { try { const c = JSON.parse(localStorage.getItem(CK(k)) || 'null'); return c && Date.now() - c.t < 7 * 864e5 ? c.v : null; } catch (e) { return null; } }
 function cset(k, v) { try { localStorage.setItem(CK(k), JSON.stringify({ t: Date.now(), v })); } catch (e) {} }
-function cclear() { try { Object.keys(localStorage).filter(k => k.startsWith('mp-c-') || k === 'mp-bk').forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+function cclear() { try { Object.keys(localStorage).filter(k => k.startsWith('mp-c-') || k === 'mp-bk').forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('mp-bk'); } catch (e) {} BK.rows = null; BK.p = null; }
 function busyTyping() { const ae = document.activeElement; return ae && ae.closest && ae.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName); }
-function headMe() { if (A.me && !A.me.super) { head('국제협력처 일정조사 앱', `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
+function headMe() { if (A.me && A.me.super) { $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } if (A.me && !A.me.super) { head('KAIST 일정조사앱', `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
 async function adminGo(view, pid) {
   A.view = view; A.pid = pid || ''; A.fin = '';
   $('#topx').innerHTML = view !== 'list' ? '<button class="lang" data-act="list">← 목록</button>' : '';
   if (view === 'list') {
-    head('국제협력처 일정조사 앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.');
+    head('KAIST 일정조사앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.');
     const c = cget('home'); if (c) { A.list = c.list; A.me = c.me; A.orgs = c.orgs; headMe(); renderAdmin(); } else $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>';
     try { try { const h = await api('apiAdminHome', BOOT.key); A.list = h.list; A.me = h.me; if (h.orgs) A.orgs = h.orgs; } catch (e) { if (errMsg(e) !== '잘못된 요청입니다.') throw e; A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } }
-    catch (e) { if (c && errMsg(e) !== LOGIN_MSG && errMsg(e) !== PWCHG_MSG) return toast('최신 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return fail(e); }
+    catch (e) { if (c && !isAuth(errMsg(e))) return toast('최신 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return fail(e); }
     cset('home', { list: A.list, me: A.me, orgs: A.orgs || null });
     if (A.view !== 'list') return; headMe(); if (c && busyTyping()) return;
   }
   if (view === 'poll') {
     const c = cget('p-' + pid); if (c) { A.d = c; renderAdmin(); } else $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>';
-    try { A.d = await api('apiAdminGet', BOOT.key, pid); } catch (e) { if (c && errMsg(e) !== LOGIN_MSG && errMsg(e) !== PWCHG_MSG) return; return fail(e); }
+    try { A.d = await api('apiAdminGet', BOOT.key, pid); } catch (e) { if (c && !isAuth(errMsg(e))) return; return fail(e); }
     cset('p-' + pid, A.d);
     if (A.view !== 'poll' || A.pid !== pid || A.fin || (c && busyTyping())) return;
   }
   renderAdmin();
 }
-const LOGIN_MSG = '로그인이 필요합니다.', PWCHG_MSG = '비밀번호를 새로 정해 주세요.';
+const LOGIN_MSG = '로그인이 필요합니다.', PWCHG_MSG = '비밀번호를 새로 정해 주세요.', OTP_MSG = '관리자 확인 코드가 필요합니다.';
+const isAuth = m => m === LOGIN_MSG || m === PWCHG_MSG || m === OTP_MSG;
 function sessSet(t) { BOOT.key = BOOT.raw + (t ? '.' + t : ''); try { t ? localStorage.setItem('mp-s-' + BOOT.raw, t) : localStorage.removeItem('mp-s-' + BOOT.raw); } catch (e) {} }
 function authView(m) {
   A.view = 'auth'; $('#topx').innerHTML = '';
+  if (m === OTP_MSG) { sessSet(''); head('관리자 확인', '전체 관리자 화면은 메일로 받은 6자리 코드를 한 번 더 확인합니다.');
+    $('#app').innerHTML = `<section class="card" style="max-width:440px"><p style="margin:0 0 12px">관리자 메일로 확인 코드를 보냅니다. 같은 기기에서는 7일 동안 유지됩니다.</p><div class="row"><span class="sp"></span><button class="pri" data-act="otpsend">코드 받기</button></div><div id="otpbox" hidden><label for="otp0">확인 코드 6자리</label><input id="otp0" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><div class="row" style="margin-top:14px"><span class="sub" id="otpto"></span><span class="sp"></span><button class="pri" data-act="otpok">확인</button></div></div></section>`;
+    return; }
   if (m === PWCHG_MSG) { head('새 비밀번호 정하기', '초기 비밀번호(내선번호) 대신 본인만 아는 비밀번호로 바꿔 주세요.');
     $('#app').innerHTML = `<section class="card" style="max-width:440px"><label for="pw1">새 비밀번호 <span class="sub">(6자 이상, 숫자만 쓰면 8자리 이상)</span></label><input id="pw1" type="password" autocomplete="new-password"><label for="pw2">새 비밀번호 확인</label><input id="pw2" type="password" autocomplete="new-password"><div class="row" style="margin-top:14px"><span class="sp"></span><button class="pri" data-act="pwset">비밀번호 저장</button></div></section>`; }
   else { sessSet(''); head('주최자 로그인', '이 주소는 비밀번호로 보호됩니다. 처음이면 본인 내선번호를 넣으세요.');
     $('#app').innerHTML = `<section class="card" style="max-width:440px"><label for="pw0">비밀번호</label><input id="pw0" type="password" autocomplete="current-password"><div class="row" style="margin-top:14px"><span class="sub">같은 기기에서는 30일 동안 로그인이 유지됩니다.</span><span class="sp"></span><button class="pri" data-act="login">로그인</button></div></section>`; }
   const f = $('#pw0') || $('#pw1'); if (f) f.focus();
 }
-function fail(e) { const m = errMsg(e); if (BOOT.mode === 'admin' && (m === LOGIN_MSG || m === PWCHG_MSG)) return authView(m); $('#app').innerHTML = `<div class="card empty">${esc(errMsg(e) || '오류가 발생했습니다.')}</div>`; }
+function fail(e) { const m = errMsg(e); if (BOOT.mode === 'admin' && isAuth(m)) return authView(m); $('#app').innerHTML = `<div class="card empty">${esc(errMsg(e) || '오류가 발생했습니다.')}</div>`; }
 function selBar() { const n = A.sel ? A.sel.size : 0, d = $('#pdelsel'); if (d) { d.disabled = !n; d.textContent = '선택 삭제' + (n ? ` (${n})` : ''); } const al = document.querySelector('[data-act=pselall]'); if (al) al.checked = !!n && n === A.list.length; }
 function mcpGuide() {
   const op = (() => { try { return localStorage.getItem('mp-mcpg') !== 'closed'; } catch (e) { return true; } })();
   return `<section class="card mg"><div class="mg-hero"><div><div class="mg-k">새 기능 · Claude 커넥터</div><h2>Claude에게 말로 시키는 일정 조사</h2><p>커넥터를 한 번 연결해 두면 Claude 채팅만으로 조사 만들기 → 초대 발송 → 현황 확인 → 확정 안내까지 처리합니다. PC·휴대폰 앱 모두 가능.</p></div><button class="mg-copy" data-act="mymcp">🔑 내 커넥터 주소 복사</button></div>
   <details class="mg-d"${op ? ' open' : ''}><summary data-act="mgtog">사용 방법 ${op ? '접기' : '펼치기'}</summary>
   <h3>🔌 연결하기 <span class="sub">처음 한 번, 약 2분</span></h3>
-  <div class="mg-steps"><div><b class="n">1</b><b>주소 복사</b><span>위 ‘내 커넥터 주소 복사’ 클릭</span></div><div><b class="n">2</b><b>커넥터 메뉴</b><span>claude.ai → 내 이름 → 설정 → 커넥터 → ‘사용자 지정 커넥터 추가’</span></div><div><b class="n">3</b><b>이름·주소 넣고 추가</b><span>이름 KAIST 일정조사, URL 붙여넣기. 인증은 ‘로그인 없음’, 경고 뜨면 ‘그래도 계속’</span></div><div><b class="n ok">✓</b><b>연결 확인</b><span>새 채팅에서 “일정 조사 목록 보여줘” → 내 목록이 나오면 완료</span></div></div>
+  <div class="mg-steps"><div><b class="n">1</b><b>주소 복사</b><span>위 ‘내 커넥터 주소 복사’ 클릭</span></div><div><b class="n">2</b><b>커넥터 메뉴</b><span>claude.ai → 내 이름 → 설정 → 커넥터 → ‘사용자 지정 커넥터 추가’</span></div><div><b class="n">3</b><b>이름·주소 넣고 추가</b><span>이름 KAIST 일정조사앱, URL 붙여넣기. 인증은 ‘로그인 없음’, 경고 뜨면 ‘그래도 계속’</span></div><div><b class="n ok">✓</b><b>연결 확인</b><span>새 채팅에서 “일정 조사 목록 보여줘” → 내 목록이 나오면 완료</span></div></div>
   <h3>💬 이렇게 말하면 됩니다</h3>
   <div class="mg-ex"><div><i>조사 만들기</i><q>다음 주 화·수 오후 2~5시, 30분 단위로 ‘○○ 회의’ 일정 조사 만들어줘. 참석자는 김소영 처장님, 정성훈 팀장님. 장소는 본관 4층 제2회의실</q></div><div><i>초대 발송</i><q>나한테 시험 메일 먼저 보내줘 → 이제 초대 메일 발송해줘</q></div><div><i>현황·리마인드</i><q>응답 현황 알려줘 / 미응답자에게 리마인드 보내줘</q></div><div><i>확정 안내</i><q>가장 많이 되는 시간으로 확정하고 안내 메일 보내줘 / Zoom으로 확정하고 팀 Zoom 회의실 링크 넣어줘</q></div></div>
   <div class="mg-warn"><b>⚠️ 꼭 기억하세요</b><ul><li><b>메일은 승인해야만 나갑니다.</b> “보내줘” 전에 받는 사람 명단을 꼭 확인하세요.</li><li><b>커넥터 주소는 비밀번호와 같습니다.</b> 다른 사람과 나누지 말고, 유출이 의심되면 팀장에게 재발급을 요청하세요.</li><li><b>이름 확인은 한 번 더.</b> 동명이인이 있을 수 있으니 참석자 이메일을 확인하세요.</li><li>조사 수정·삭제·대리 입력은 이 화면이 편합니다. 시간은 모두 한국 시간입니다.</li></ul></div>
@@ -298,7 +335,7 @@ function renderAdmin() {
     const items = A.list.map(p => { const x = pd(p.firstDate || today()); return `${SU ? `<div class="prow"><input type="checkbox" class="pchk" data-act="psel" data-id="${esc(p.id)}" aria-label="선택: ${esc(p.title)}"${A.sel.has(p.id) ? ' checked' : ''}>` : ''}<button class="pitem" data-act="open" data-id="${esc(p.id)}"><div class="cal"><b>${x.m}월</b><span>${x.d}</span></div>
       <div><h3>${esc(p.title)}</h3><div class="meta">${A.me && A.me.super && p.owner !== 'admin' ? `<span>작성 ${esc(p.ownerName)}</span>` : ''}<span>응답 ${p.responded}명 / 대상 ${p.invited}명</span>${p.deadline ? `<span>마감 ${esc(fD(p.deadline))}</span>` : ''}</div></div>
       ${p.finalSlot ? `<span class="tag ok">확정 ${esc(fD(p.finalSlot.date))} ${esc(p.finalSlot.start)}</span>` : p.status === 'closed' ? '<span class="tag off">마감</span>' : '<span class="tag">응답 받는 중</span>'}</button>${SU ? '</div>' : ''}`; }).join('');
-    app.innerHTML = `<section class="card"><div class="row"><h2 style="margin:0">일정 조사 목록</h2><span class="sp"></span>${SU && A.list.length ? `<label class="selall"><input type="checkbox" data-act="pselall"${A.sel.size && A.sel.size === A.list.length ? ' checked' : ''}> 전체 선택</label><button class="ghost danger" id="pdelsel" data-act="pdelsel"${A.sel.size ? '' : ' disabled'} title="체크한 조사를 한꺼번에 삭제합니다">선택 삭제${A.sel.size ? ` (${A.sel.size})` : ''}</button>` : ''}<button class="pri" data-act="new">+ 새 일정 조사</button></div>
+    app.innerHTML = `<section class="card"><div class="row"><h2 style="margin:0">일정 조사 목록</h2><span class="sp"></span>${SU && A.list.length ? `<label class="selall"><input type="checkbox" data-act="pselall"${A.sel.size && A.sel.size === A.list.length ? ' checked' : ''}> 전체 선택</label><button class="ghost danger" id="pdelsel" data-act="pdelsel"${A.sel.size ? '' : ' disabled'} title="체크한 조사를 한꺼번에 삭제합니다">선택 삭제${A.sel.size ? ` (${A.sel.size})` : ''}</button>` : ''}<button class="ghost" data-act="stats">운영 지표</button><button class="pri" data-act="new">+ 새 일정 조사</button></div>
       <div class="list" style="margin-top:16px">${items || '<div class="empty">아직 만든 일정 조사가 없습니다.</div>'}</div></section>
       ${A.me && !A.me.super && BOOT.raw ? mcpGuide() : ''}
       ${A.me && A.me.super ? `<section class="card"><div class="row"><h2 style="margin:0">주최자 관리</h2><span class="sp"></span><span class="sub">주최자마다 전용 주소가 있고 자기 조사만 봅니다. 이 관리자 주소는 전체를 봅니다.</span></div>
@@ -319,11 +356,12 @@ function renderAdmin() {
       <label for="f-p">회의 목적</label><input id="f-p" maxlength="200" value="${esc(g.purpose || '')}" placeholder="예: 갱신 대상 확정 및 추진 일정 협의">
       <label for="f-d">설명</label><textarea id="f-d" maxlength="2000" placeholder="안건, 준비 사항 등">${esc(g.desc || '')}</textarea>
       <div class="g2"><div><label for="f-ls">장소 / 방식</label><select id="f-ls">${PLACES.map(x => `<option${x === g.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${(g.pc || (g.place && !PLACES.includes(g.place))) ? ' selected' : ''}>직접 입력</option></select><input id="f-l" maxlength="100" value="${esc((g.pc || (g.place && !PLACES.includes(g.place))) ? g.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${(g.pc || (g.place && !PLACES.includes(g.place))) ? '' : 'display:none'}"></div>
-      <div><label for="f-e">응답 마감일</label><input id="f-e" type="date" value="${esc(g.deadline || '')}"></div></div>
+      <div><label for="f-e">응답 마감일 <span class="sub">(지나면 자동 마감)</span></label><input id="f-e" type="date" value="${esc(g.deadline || '')}"></div></div>
+      <label for="f-v">응답 공개 범위</label><select id="f-v">${VIS.map(([k, l]) => `<option value="${k}"${(g.vis || 'all') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
       <h2 style="margin-top:26px">후보 시간</h2>
       <p class="sub" style="margin:0 0 8px">달력에서 끌어서 시간을 정하거나, 칸을 눌러 아래 회의 길이만큼 바로 넣으세요. 블록은 끌어서 옮기고 아래 끝을 끌어 늘일 수 있습니다.</p>
       <div id="gwrap"></div>
-      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;font-size:14px">직접 입력</summary><div class="slotadd" style="margin-top:10px"><div class="d"><label for="s-d">날짜</label><input id="s-d" type="date" value="${esc(g.ld || today())}"></div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;font-size:14px">날짜·시간 직접 입력 (키보드)</summary><div class="slotadd" style="margin-top:10px"><div class="d"><label for="s-d">날짜</label><input id="s-d" type="date" value="${esc(g.ld || today())}"></div>
       <div><label for="s-s">시작</label><input id="s-s" type="time" step="600" value="${esc(g.ls || '10:00')}"></div>
       <div><label for="s-e">종료</label><input id="s-e" type="time" step="600" value="${esc(g.le || '11:00')}"></div>
       <button type="button" data-act="addslot">추가</button></div></details>
@@ -331,9 +369,10 @@ function renderAdmin() {
       <h2 style="margin-top:26px">참석자</h2>
       <div class="ac"><input class="acq" data-target="#f-i" placeholder="이름이나 이메일 앞글자로 찾기 (예: 김소, soyoung)" autocomplete="off"><div class="acl" hidden></div></div>
       <label for="f-i">한 줄에 한 명씩 <span class="sub">(예: 홍길동 hong@kaist.ac.kr)</span></label><textarea id="f-i" style="min-height:120px" placeholder="홍길동 hong@kaist.ac.kr&#10;Jane Doe jane@univ.edu">${esc(g.inv || '')}</textarea>
+      <div class="grp" id="grps">${grpHtml()}</div>
       <p class="sub" style="margin:6px 0 0">이름은 응답 현황에 표시되고, 이메일 주소는 다른 참석자에게 보이지 않습니다.</p>
       <div class="row" style="margin-top:24px"><button type="button" class="ghost" data-act="list">취소</button><span class="sp"></span><button class="pri" data-act="create" ${A.busy ? 'disabled' : ''}>저장</button></div></form>`;
-    renderGrid();
+    renderGrid(); grpLoad();
     return;
   }
   const d = A.d, p = d.poll;
@@ -349,17 +388,24 @@ function renderAdmin() {
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fin-mail" checked style="width:20px;min-height:20px"> 참석자 ${inv.length}명에게 확정 메일(캘린더 파일 첨부) 발송</label>
     <div class="row" style="margin-top:10px"><button data-act="fincancel">취소</button><button class="pri" data-act="finok" ${A.busy ? 'disabled' : ''}>확정</button></div></div>` : '';
   const invTable = inv.length ? `<div class="scroll"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>상태</th><th></th></tr></thead><tbody>
-    ${inv.map(i => `<tr><td><b>${esc(i.name || '—')}</b></td><td>${esc(i.email)}</td><td>${st(i)}</td><td style="text-align:end"><button class="ghost sm" data-act="proxy" data-id="${esc(i.token)}">대리 입력</button><button class="ghost sm" data-act="link" data-id="${esc(i.token)}">링크 복사</button><button class="ghost sm" data-act="rminv" data-id="${esc(i.token)}" aria-label="삭제">삭제</button></td></tr>`).join('')}
+    ${inv.map(i => `<tr><td><b>${esc(i.name || '—')}</b> <button type="button" class="rqb${i.req ? ' on' : ''}" data-act="req" data-id="${esc(i.token)}" aria-pressed="${!!i.req}" title="${i.req ? '누르면 필수 참석자에서 뺍니다' : '누르면 필수 참석자로 정합니다. 추천 시간 계산에서 먼저 고려됩니다'}">${i.req ? '★ 필수' : '☆ 필수'}</button></td><td>${esc(i.email)}</td><td>${st(i)}</td><td style="text-align:end"><button class="ghost sm" data-act="proxy" data-id="${esc(i.token)}">대리 입력</button><button class="ghost sm" data-act="link" data-id="${esc(i.token)}">링크 복사</button><button class="ghost sm" data-act="rminv" data-id="${esc(i.token)}" aria-label="삭제">삭제</button></td></tr>`).join('')}
     </tbody></table></div>` : '<p class="sub">참석자가 없습니다. 아래에서 추가하세요.</p>';
-  $('#app').innerHTML = infoCard(d, 'ko') + `<div class="duo"><section class="card"><div class="row"><h2 style="margin:0">참석자 · 메일</h2><span class="sp"></span><span class="sub">오늘 남은 발송 한도 ${d.quota ?? '-'}건</span></div>
+  const sent = inv.length - unsent, stp = [['작성', 1], [`초대 ${sent}/${inv.length}`, inv.length && !unsent], [`응답 ${d.board.length}/${inv.length}`, inv.length && d.board.length >= inv.length], ['확정', p.status === 'final']];
+  const cur = stp.findIndex(x => !x[1]);
+  const steps = `<ol class="steps" aria-label="진행 단계">${stp.map((x, i) => `<li class="${x[1] ? 'ok' : i === cur ? 'now' : ''}">${x[1] ? '✓ ' : ''}${esc(x[0])}</li>`).join('')}</ol>`;
+  const why = !inv.length ? '참석자를 먼저 추가하세요.' : !unsent ? '초대 메일은 모두 보냈습니다. 새로 추가한 참석자에게만 보낼 수 있습니다.' : '';
+  const why2 = p.status !== 'open' ? '응답을 받는 중일 때만 리마인드할 수 있습니다.' : !waiting ? '모두 응답해 리마인드할 사람이 없습니다.' : !sent ? '초대 메일을 먼저 보내세요.' : '';
+  $('#app').innerHTML = infoCard(d, 'ko') + `<div class="duo"><section class="card">${steps}<div class="row"><h2 style="margin:0">참석자 · 메일</h2><span class="sp"></span><span class="sub">오늘 남은 발송 한도 ${d.quota ?? '-'}건</span></div>
     <div class="row" style="margin:14px 0 16px"><button class="pri" data-act="send" ${unsent && !A.busy ? '' : 'disabled'}>초대 메일 발송${unsent ? ` (${unsent}명)` : ''}</button>
     <button data-act="remind" ${waiting && p.status === 'open' && !A.busy ? '' : 'disabled'}>미응답자 리마인드${waiting ? ` (${waiting}명)` : ''}</button>
     <button class="ghost" data-act="test" ${A.busy ? 'disabled' : ''}>내게 시험 발송</button></div>
+    ${why || why2 ? `<p class="why">${esc([why, why2].filter(Boolean).join(' '))}</p>` : ''}
     ${invTable}
     <details id="invd" style="margin-top:14px" ${A.addinv || A.invOpen ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">참석자 추가</summary><div class="ac" style="margin-top:10px"><input class="acq" data-target="#addinv" placeholder="이름이나 이메일 앞글자로 찾기" autocomplete="off"><div class="acl" hidden></div></div><textarea id="addinv" style="margin-top:10px" placeholder="홍길동 hong@kaist.ac.kr">${esc(A.addinv || '')}</textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button data-act="addinv">추가</button></div></details>
     <div class="row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><span class="sub">응답 상태</span><span class="sp"></span>
     ${p.status === 'final' ? '<button data-act="status" data-v="open">확정 취소 · 응답 다시 받기</button>' : p.status === 'closed' ? '<button data-act="status" data-v="open">응답 다시 받기</button>' : '<button data-act="status" data-v="closed">응답 마감</button>'}</div>
-    <div class="row" style="margin-top:10px"><span class="sub">조사 정리</span><span class="sp"></span><button class="ghost danger" data-act="delpoll" ${A.busy ? 'disabled' : ''}>조사 삭제</button></div>
+    <div class="row" style="margin-top:10px"><label for="p-vis" class="sub" style="margin:0;font-weight:400">응답 공개 범위</label><span class="sp"></span><select id="p-vis" style="width:auto;min-width:220px">${VIS.map(([k, l]) => `<option value="${k}"${(p.vis || 'all') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+    <div class="row" style="margin-top:10px"><span class="sub">조사 정리</span><span class="sp"></span><button class="ghost" data-act="clone" title="제목·장소·참석자를 그대로 가져와 새 조사를 만듭니다(후보 시간은 새로 정함)">복제해 새 조사</button><button class="ghost danger" data-act="delpoll" ${A.busy ? 'disabled' : ''}>조사 삭제</button></div>
     ${finPanel}</section>` + results(d, 'ko', true) + '</div>';
 }
 /* ── 후보 시간 주간 달력 ── */
@@ -430,9 +476,10 @@ function gQuick(p) { const en = Math.min(G.E, p.m + G.len); if (!tryAdd(p.date, 
 const AC = { t: 0, seq: 0, items: [], i: -1, el: null };
 const BK = { rows: null, p: null };
 function bkLoad() {
-  if (!BK.rows) { try { const c = JSON.parse(localStorage.getItem('mp-bk') || 'null'); if (c && Date.now() - c.t < 12 * 3600e3 && Array.isArray(c.r)) { bkSet(c.r); return; } } catch (e) {} }
+  try { localStorage.removeItem('mp-bk'); } catch (e) {}
+  if (!BK.rows) { try { const c = JSON.parse(sessionStorage.getItem('mp-bk') || 'null'); if (c && Date.now() - c.t < 12 * 3600e3 && Array.isArray(c.r)) { bkSet(c.r); return; } } catch (e) {} }
   if (!BK.p) BK.p = api('apiAdminBook', BOOT.key).then(r => {
-    try { localStorage.setItem('mp-bk', JSON.stringify({ t: Date.now(), r: r || [] })); } catch (e) {}
+    try { sessionStorage.setItem('mp-bk', JSON.stringify({ t: Date.now(), r: r || [] })); } catch (e) {}
     bkSet(r);
   }).catch(() => { BK.p = null; });
 }
@@ -482,11 +529,15 @@ function acPick(b) {
   else { lines.push(`${x.name || ''} ${x.email}`.trim()); ta.value = ta.tagName === 'INPUT' ? lines[lines.length - 1] : lines.join('\n'); if (ta.id === 'addinv') A.addinv = ta.value; else if (ta.id === 'f-i') A.draft.inv = ta.value; }
   inp.value = ''; b.closest('.acl').hidden = true; inp.focus();
 }
+const VIS = [['all', '모두 공개 (참석자끼리 이름·응답 보기)'], ['anon', '이름 가리기 (응답만 공개)'], ['owner', '주최자만 보기']];
+const GR = { list: null };
+function grpHtml() { const l = GR.list; return `<span class="sub">참석자 그룹</span>${l ? l.map(g => `<span class="chip" data-act="gload" data-id="${esc(g.name)}" title="목록에 넣기">${esc(g.name)} · ${g.n}명<button type="button" data-act="gdel" data-id="${esc(g.name)}" aria-label="그룹 삭제">✕</button></span>`).join('') : '<span class="sub">불러오는 중…</span>'}<input id="gname" placeholder="새 그룹 이름" style="width:140px;min-height:34px" maxlength="40"><button type="button" class="ghost sm" data-act="gsave">위 목록을 그룹으로 저장</button>`; }
+function grpLoad() { if (GR.list) return; api('apiAdminGroups', BOOT.key).then(l => { GR.list = l || []; const e = $('#grps'); if (e) e.innerHTML = grpHtml(); }).catch(() => { GR.list = []; const e = $('#grps'); if (e) e.innerHTML = grpHtml(); }); }
 const PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실', 'Zoom (온라인)', '미정'];
 const isZoomP = p => /zoom|줌/i.test(String(p || ''));
 const isTbd = p => /^\s*(미정|TBD)\s*$/i.test(String(p || ''));
 function placeVal() { const s = $('#f-ls'); if (!s) return ''; return s.value === '__custom' ? ($('#f-l').value || '').trim() : s.value; }
-function keepDraft() { const v = id => { const e = $(id); return e ? e.value : ''; }; Object.assign(A.draft, { title: v('#f-t'), purpose: v('#f-p'), desc: v('#f-d'), place: placeVal(), pc: ($('#f-ls') || {}).value === '__custom', deadline: v('#f-e'), inv: v('#f-i'), ld: v('#s-d'), ls: v('#s-s'), le: v('#s-e') }); }
+function keepDraft() { const v = id => { const e = $(id); return e ? e.value : ''; }; Object.assign(A.draft, { title: v('#f-t'), purpose: v('#f-p'), desc: v('#f-d'), place: placeVal(), pc: ($('#f-ls') || {}).value === '__custom', deadline: v('#f-e'), vis: v('#f-v') || 'all', inv: v('#f-i'), ld: v('#s-d'), ls: v('#s-s'), le: v('#s-e') }); }
 function pxDraw() {
   const d = A.d, px = A.px, i = d.invitees.find(x => x.token === px.token) || {};
   modal(`<h2>대리 입력 · ${esc(i.name || i.email || '')}</h2><p class="sub" style="margin-top:-6px">전화나 구두로 받은 답을 넣으세요. 응답 현황에 ‘주최자 입력’으로 표시되고, 본인이 다시 저장하면 본인 응답으로 바뀝니다.</p>
@@ -498,7 +549,7 @@ function pxDraw() {
 async function act(fn, label, ...a) {
   A.busy = true; renderAdmin();
   try { const r = await api(fn, BOOT.key, ...a); A.busy = false; return r; }
-  catch (e) { A.busy = false; const m = errMsg(e); if (m === LOGIN_MSG || m === PWCHG_MSG) { authView(m); throw e; } renderAdmin(); toast(m || `${label}하지 못했습니다.`); throw e; }
+  catch (e) { A.busy = false; const m = errMsg(e); if (isAuth(m)) { authView(m); throw e; } renderAdmin(); toast(m || `${label}하지 못했습니다.`); throw e; }
 }
 async function refreshAdmin() { if (A.view !== 'poll' || A.busy || A.fin) return; try { A.d = await api('apiAdminGet', BOOT.key, A.pid); const ae = document.activeElement; const typing = ae && (ae.id === 'addinv' || (ae.closest && ae.closest('.ac'))); const acOpen = [...document.querySelectorAll('.acq')].some(x => x.value.trim()) || [...document.querySelectorAll('.acl')].some(x => !x.hidden); if (!typing && !acOpen) renderAdmin(); } catch (e) {} }
 
@@ -512,6 +563,8 @@ document.addEventListener('click', async ev => {
     if (a === 'lang') { R.L = R.L === 'ko' ? 'en' : 'ko'; try { localStorage.setItem('mp-lang', R.L); } catch (e) {} const n = $('#note'); if (n) R.note = n.value; if (R.d) $('#org').textContent = R.d.org[R.L]; return renderRespond(); }
     if (a === 'rzoom') { R.zoom = b.checked; R.dirty = true; const n = $('#note'); if (n) R.note = n.value; return; }
     if (a === 'v') { const v = +b.dataset.v; R.sel[id] = R.sel[id] === v ? undefined : v; const n = $('#note'); if (n) R.note = n.value; R.dirty = true; return renderRespond(); }
+    if (a === 'big') { const on = document.body.classList.toggle('big'); try { localStorage.setItem('mp-big', on ? '1' : ''); } catch (e) {} const n = $('#note'); if (n) R.note = n.value; return renderRespond(); }
+    if (a === 'allyes') { R.d.slots.forEach(s => { R.sel[s.id] = 2; }); const n = $('#note'); if (n) R.note = n.value; R.dirty = true; return renderRespond(); }
     if (a === 'edit') { R.editing = true; return renderRespond(); }
     if (a === 'cancel') { R.editing = false; R.dirty = false; R.sel = R.d.me ? { ...R.d.me.answers } : {}; R.note = R.d.me ? R.d.me.comment || '' : ''; R.zoom = !!(R.d.me && R.d.me.zoom); return renderRespond(); }
     if (a === 'save') {
@@ -519,7 +572,7 @@ document.addEventListener('click', async ev => {
       const s = {}; Object.keys(R.sel).forEach(k => { if (R.sel[k] !== undefined) s[k] = R.sel[k]; });
       if (!Object.keys(s).length) return toast(t.empty);
       R.busy = true; renderRespond();
-      try { R.d = await api('apiRespondSave', BOOT.token, s, R.note, R.L, !!R.zoom); R.dirty = false; R.editing = false; R.sel = { ...R.d.me.answers }; toast(t.saved); }
+      try { R.d = await api('apiRespondSave', BOOT.token, s, R.note, R.L, !!R.zoom, myTz()); R.dirty = false; R.editing = false; R.sel = { ...R.d.me.answers }; toast(t.saved); }
       catch (e) { toast(/CLOSED/.test(errMsg(e)) ? t.closedErr : t.fail); }
       R.busy = false; return renderRespond();
     }
@@ -528,18 +581,24 @@ document.addEventListener('click', async ev => {
   if (BOOT.mode !== 'admin') return;
   if (a === 'list') { if (A.view === 'new') keepDraft(); return adminGo('list'); }
   if (a === 'new') return adminGo('new');
+  if (a === 'gload') { if (ev.target.closest('[data-act=gdel]')) return; const g = (GR.list || []).find(x => x.name === id); if (!g) return; const f = $('#f-i'); const cur = f.value.trim(); const have = new Set((cur.match(/[^\s<>(),;]+@[^\s<>(),;]+/g) || []).map(x => x.toLowerCase())); const add = g.members.split('\n').filter(l => { const m = l.match(/[^\s]+@[^\s]+/); return m && !have.has(m[0].toLowerCase()); }); f.value = (cur ? cur + '\n' : '') + add.join('\n'); keepDraft(); return toast(`${g.name}: ${add.length}명을 넣었습니다.`); }
+  if (a === 'gsave') { const n = ($('#gname').value || '').trim(); if (!n) return toast('그룹 이름을 넣어 주세요.'); try { GR.list = await api('apiAdminGroupSave', BOOT.key, n, ($('#f-i') || {}).value || ''); $('#grps').innerHTML = grpHtml(); toast(`‘${n}’ 그룹을 저장했습니다.`); } catch (e) { toast(errMsg(e)); } return; }
+  if (a === 'gdel') { ev.stopPropagation(); if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = '삭제?'; setTimeout(() => { b.dataset.arm = ''; b.textContent = '✕'; }, 3000); return; } try { GR.list = await api('apiAdminGroupDel', BOOT.key, id); $('#grps').innerHTML = grpHtml(); toast('그룹을 지웠습니다.'); } catch (e) { toast(errMsg(e)); } return; }
+  if (a === 'stats') { modal('<h2>운영 지표</h2><p class="sub">불러오는 중…</p>'); try { const s = await api('apiAdminStats', BOOT.key); const pct = s.invited ? Math.round(s.responded / s.invited * 100) : 0; modal(`<h2>운영 지표</h2><p class="sub" style="margin-top:-6px">${s.since ? esc(fFull(s.since)) + ' 이후' : ''} ${A.me && A.me.super ? '전체' : '내'} 조사 기준</p><div class="stat"><div><b>${s.polls}</b><span>일정 조사 (이번 달 ${s.pollsMonth})</span></div><div><b>${s.finalized}</b><span>확정</span></div><div><b>${pct}%</b><span>응답률 (${s.responded}/${s.invited}명)</span></div><div><b>${s.medianHours ?? '–'}</b><span>응답까지 걸린 시간(중앙값, 시간)</span></div><div><b>${s.avgDaysToFinal ?? '–'}</b><span>만든 뒤 확정까지(평균, 일)</span></div><div><b>${s.mails}</b><span>앱이 대신 보낸 초대·리마인드 메일</span></div></div>${Object.keys(s.byOwner || {}).length ? `<p class="sub">주최자별 조사 수: ${esc(Object.entries(s.byOwner).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(' · '))}</p>` : ''}<div class="row"><span class="sp"></span><button data-act="close">닫기</button></div>`); } catch (e) { closeModal(); toast(errMsg(e)); } return; }
   if (a === 'open') return adminGo('poll', id);
   if (a === 'olink' || a === 'omcp') { const o = (A.orgs || []).find(x => x.id === id); return o && copy(a === 'olink' ? o.link : o.mcp, `${o.name || o.email}님 ${a === 'olink' ? '주최자 주소' : '커넥터 주소'}를 복사했습니다.`); }
   if (a === 'zroom') { const z = $('#fin-z'), s = $('#fin-ls'); if (z) z.value = A.me.zoom.room; if (s) { s.value = 'Zoom (온라인)'; $('#fin-l').style.display = 'none'; } const za = $('#fin-zauto'); if (za) za.checked = false; return toast('팀 Zoom 회의실 링크를 넣었습니다.'); }
   if (a === 'login') { const pw = $('#pw0').value; if (!pw) return toast('비밀번호를 넣어 주세요.'); b.disabled = true; try { const r = await api('apiAdminLogin', BOOT.raw, pw); sessSet(r.token); if (r.mustChange) return authView(PWCHG_MSG); A.me = null; bkLoad(); return adminGo('list'); } catch (e) { b.disabled = false; return toast(errMsg(e)); } }
   if (a === 'pwset') { const p1 = $('#pw1').value, p2 = $('#pw2').value; if (p1 !== p2) return toast('두 비밀번호가 다릅니다.'); b.disabled = true; try { sessSet(await api('apiAdminSetPw', BOOT.key, p1)); toast('비밀번호를 바꿨습니다.'); A.me = null; bkLoad(); return adminGo('list'); } catch (e) { b.disabled = false; const m = errMsg(e); return m === LOGIN_MSG ? authView(m) : toast(m); } }
-  if (a === 'logout') { cclear(); try { await api('apiAdminLogout', BOOT.key); } catch (e) {} return authView(LOGIN_MSG); }
+  if (a === 'otpsend') { b.disabled = true; try { const to = await api('apiAdminOtpSend', BOOT.raw); $('#otpbox').hidden = false; $('#otpto').textContent = `${to}로 보냈습니다(10분 유효).`; b.textContent = '코드 다시 받기'; $('#otp0').focus(); } catch (e) { toast(errMsg(e)); } b.disabled = false; return; }
+  if (a === 'otpok') { const c = ($('#otp0').value || '').trim(); if (!/^\d{6}$/.test(c)) return toast('6자리 숫자를 넣어 주세요.'); b.disabled = true; try { const r = await api('apiAdminOtpVerify', BOOT.raw, c); sessSet(r.token); A.me = null; bkLoad(); return adminGo('list'); } catch (e) { b.disabled = false; return toast(errMsg(e)); } }
+  if (a === 'logout') { cclear(); const su = A.me && A.me.super; try { await api('apiAdminLogout', BOOT.key); } catch (e) {} return authView(su ? OTP_MSG : LOGIN_MSG); }
   if (a === 'mymcp') { const base = (typeof EXEC !== 'undefined' ? EXEC : location.href.split('?')[0]); return copy(base + '?k=' + BOOT.raw, '내 커넥터 주소를 복사했습니다. claude.ai 커넥터 추가 화면에 붙여 넣으세요.'); }
   if (a === 'mgtog') { setTimeout(() => { const d = b.parentElement, op = d.open; b.textContent = '사용 방법 ' + (op ? '접기' : '펼치기'); try { localStorage.setItem('mp-mcpg', op ? 'open' : 'closed'); } catch (e) {} }, 0); return; }
   if (a === 'psel') { A.sel = A.sel || new Set(); b.checked ? A.sel.add(id) : A.sel.delete(id); return selBar(); }
   if (a === 'pselall') { A.sel = new Set(b.checked ? A.list.map(p => p.id) : []); document.querySelectorAll('.pchk').forEach(c => c.checked = b.checked); return selBar(); }
   if (a === 'pdelsel') { const ps = A.list.filter(p => A.sel && A.sel.has(p.id)); if (!ps.length) return; return modal(`<h2>조사 ${ps.length}건 삭제</h2><ul style="margin:8px 0;padding-left:20px;max-height:240px;overflow:auto">${ps.map(p => `<li>${esc(p.title)}${p.ownerName && p.owner !== 'admin' ? ` <span class="sub">(${esc(p.ownerName)})</span>` : ''}</li>`).join('')}</ul><p class="sub">삭제하면 이미 보낸 메일의 링크도 더 이상 열리지 않습니다. 기록은 DB 시트에 남아 있어 필요하면 복구할 수 있습니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri danger" data-act="pdelok">${ps.length}건 삭제</button></div>`); }
-  if (a === 'pdelok') { closeModal(); const ids = [...(A.sel || [])]; let ok = 0, bad = 0; for (const pid of ids) { toast(`삭제 중… ${ok + bad + 1}/${ids.length}`); try { await api('apiAdminDeletePoll', BOOT.key, pid); ok++; A.sel.delete(pid); } catch (e) { const m = errMsg(e); if (m === LOGIN_MSG || m === PWCHG_MSG) return authView(m); bad++; } } A.list = A.list.filter(p => !ids.includes(p.id) || A.sel.has(p.id)); cset('home', { list: A.list, me: A.me, orgs: A.orgs || null }); toast(bad ? `${ok}건 삭제, ${bad}건 실패` : `조사 ${ok}건을 삭제했습니다.`); return adminGo('list'); }
+  if (a === 'pdelok') { closeModal(); const ids = [...(A.sel || [])]; let ok = 0, bad = 0; for (const pid of ids) { toast(`삭제 중… ${ok + bad + 1}/${ids.length}`); try { await api('apiAdminDeletePoll', BOOT.key, pid); ok++; A.sel.delete(pid); } catch (e) { const m = errMsg(e); if (isAuth(m)) return authView(m); bad++; } } A.list = A.list.filter(p => !ids.includes(p.id) || A.sel.has(p.id)); cset('home', { list: A.list, me: A.me, orgs: A.orgs || null }); toast(bad ? `${ok}건 삭제, ${bad}건 실패` : `조사 ${ok}건을 삭제했습니다.`); return adminGo('list'); }
   if (a === 'opw') { const o = (A.orgs || []).find(x => x.id === id); if (!o) return; const v = prompt(`${o.name || o.email}님의 초기 비밀번호(내선번호)를 넣으세요. 기존 비밀번호와 로그인은 모두 해제되고, 첫 로그인 때 새 비밀번호로 바꾸게 됩니다.`); if (!v) return; try { await act('apiAdminOrgSetPw', '비밀번호 설정', id, v.trim()); toast('초기 비밀번호를 설정했습니다.'); } catch (e) { return; } return adminGo('list'); }
   if (a === 'zon') { try { location.href = await api('apiAdminZoomStart', BOOT.key); } catch (e) { toast(errMsg(e)); } return; }
   if (a === 'zoff') { if (!confirm('Zoom 연결을 해제할까요? 이미 만든 회의는 그대로 남습니다.')) return; try { await api('apiAdminZoomOff', BOOT.key); A.me = null; } catch (e) { return toast(errMsg(e)); } return adminGo('list'); }
@@ -569,7 +628,7 @@ document.addEventListener('click', async ev => {
     ev.preventDefault(); keepDraft(); const g = A.draft;
     if (!g.title.trim()) return toast('회의 제목을 입력해 주세요.');
     if (!g.slots.length) return toast('후보 시간을 하나 이상 추가해 주세요.');
-    try { const pid = await act('apiAdminCreate', '저장', { title: g.title, purpose: g.purpose, desc: g.desc, place: g.place, deadline: g.deadline, invitees: g.inv, slots: g.slots.map(s => ({ date: s.date, start: s.start, end: s.end })) });
+    try { const pid = await act('apiAdminCreate', '저장', { title: g.title, purpose: g.purpose, desc: g.desc, place: g.place, deadline: g.deadline, vis: g.vis || 'all', invitees: g.inv, slots: g.slots.map(s => ({ date: s.date, start: s.start, end: s.end })) });
       A.draft = { slots: [] }; toast('저장했습니다. 초대 메일을 보내세요.'); adminGo('poll', pid); } catch (e) {}
     return;
   }
@@ -584,8 +643,10 @@ document.addEventListener('click', async ev => {
     else if (a === 'test') { const to = await act('apiAdminTestMail', '발송', A.pid); toast(`${to}로 시험 메일을 보냈습니다.`); }
     else if (a === 'addinv') { const n = await act('apiAdminAddInvitees', '추가', A.pid, ($('#addinv') || {}).value || ''); A.addinv = ''; toast(n ? `${n}명을 추가했습니다. 초대 메일을 보내세요.` : '추가할 새 이메일 주소가 없습니다.'); }
     else if (a === 'rminv') { if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = '한 번 더'; setTimeout(() => { b.dataset.arm = ''; b.textContent = '삭제'; }, 3000); return; } await act('apiAdminRemoveInvitee', '삭제', A.pid, id); toast('삭제했습니다.'); }
-    else if (a === 'status') { await act('apiAdminSetStatus', '변경', A.pid, b.dataset.v); toast(b.dataset.v === 'open' ? '다시 응답을 받습니다.' : '응답을 마감했습니다.'); }
+    else if (a === 'req') { const i = d.invitees.find(x => x.token === id); const on = !(i && i.req); await act('apiAdminSetReq', '변경', A.pid, id, on); toast(on ? `${(i && (i.name || i.email)) || ''}님을 필수 참석자로 정했습니다. 추천 시간에 먼저 반영됩니다.` : '필수 참석자에서 뺐습니다.'); }
+    else if (a === 'status') { const rv = await act('apiAdminSetStatus', '변경', A.pid, b.dataset.v); toast(b.dataset.v === 'open' ? (rv === 'dl' ? '다시 응답을 받습니다. 지난 마감일은 해제했습니다.' : '다시 응답을 받습니다.') : '응답을 마감했습니다.'); }
     else if (a === 'delpoll') { return modal(`<h2>조사 삭제</h2><p>‘${esc(d.poll.title)}’ 조사를 삭제합니다. 참석자 ${d.invitees.length}명, 응답 ${d.board.length}건도 함께 목록에서 사라집니다.</p><p class="sub">삭제하면 이미 보낸 메일의 링크도 더 이상 열리지 않습니다. 기록은 DB 시트에 남아 있어 필요하면 복구할 수 있습니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri danger" data-act="delok">삭제</button></div>`); }
+    else if (a === 'clone') { A.draft = { slots: [], title: d.poll.title, purpose: d.poll.purpose || '', desc: d.poll.desc || '', place: d.poll.place || '', pc: !!(d.poll.place && !PLACES.includes(d.poll.place)), vis: d.poll.vis || 'all', inv: d.invitees.map(i => (i.name ? i.name + ' ' : '') + i.email).join('\n') }; toast('제목·장소·참석자를 가져왔습니다. 후보 시간을 새로 정하세요.'); return adminGo('new'); }
     else if (a === 'delok') { closeModal(); await act('apiAdminDeletePoll', '삭제', A.pid); A.d = null; toast('조사를 삭제했습니다.'); return adminGo('list'); }
     else if (a === 'fin') { A.fin = id; return renderAdmin(); }
     else if (a === 'fincancel') { A.fin = ''; return renderAdmin(); }
@@ -595,6 +656,7 @@ document.addEventListener('click', async ev => {
   } catch (e) {}
 });
 document.addEventListener('submit', e => e.preventDefault());
+document.addEventListener('change', async e => { if (e.target.id !== 'p-vis' || !A.d) return; try { await api('apiAdminSetVis', BOOT.key, A.pid, e.target.value); A.d.poll.vis = e.target.value; toast('응답 공개 범위를 바꿨습니다.'); } catch (err) { toast(errMsg(err)); } });
 document.addEventListener('change', e => { if (e.target.id === 'f-ls' || e.target.id === 'fin-ls') { const i = $(e.target.id === 'f-ls' ? '#f-l' : '#fin-l'), c = e.target.value === '__custom'; if (e.target.id === 'fin-ls' && $('#fin-zauto')) $('#fin-zauto').checked = isZoomP(e.target.value); i.style.display = c ? '' : 'none'; if (c) i.focus(); } });
 document.addEventListener('input', e => { if (e.target.id === 'note') { R.note = e.target.value; R.dirty = true; } if (e.target.id === 'addinv') A.addinv = e.target.value; if (e.target.classList.contains('acq')) acInput(e.target); });
 document.addEventListener('keydown', e => { if (e.target.classList && e.target.classList.contains('acq')) acKey(e); });
@@ -607,10 +669,11 @@ document.addEventListener('pointercancel', () => { if (G.drag) { G.drag = null; 
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
 /* ── 시작 ── */
+try { if (localStorage.getItem('mp-big') === '1') document.body.classList.add('big'); } catch (e) {}
 if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
 else if (BOOT.mode === 'zoomcb') { head('Zoom 연결', ''); $('#app').innerHTML = '<div class="card empty">Zoom 연결 중…</div>'; (async () => { try { const u = await api('apiZoomCallback', BOOT.code, BOOT.state); $('#app').innerHTML = `<div class="card empty">Zoom 연결이 끝났습니다${u ? ` (${esc(u)})` : ''}. 이 창을 닫고 관리자 화면을 새로고침하세요.</div>`; } catch (e) { fail(e); } history.replaceState(null, '', location.pathname); })(); }
 else if (BOOT.mode === 'admin') { document.body.classList.add('adm'); BOOT.raw = BOOT.key; let s0 = ''; try { s0 = localStorage.getItem('mp-s-' + BOOT.raw) || ''; } catch (e) {} if (s0) BOOT.key = BOOT.raw + '.' + s0; adminGo('list'); bkLoad(); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
-else { head('국제협력처 일정조사 앱', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
+else { head('KAIST 일정조사앱', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
 }
 </script>
 </body>
