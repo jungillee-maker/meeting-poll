@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>KAIST 일정조사앱</title>
+<title>국제협력처 일정조사 앱</title>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" media="print" onload="this.media='all'">
@@ -156,7 +156,7 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 <body>
 <header class="top"><div class="in">
   <div class="brand"><svg viewBox="0 0 26 26" fill="none"><rect x="2" y="4" width="22" height="20" rx="4" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="1.6"/><path d="M2 10h22" stroke="#fff" stroke-width="1.6"/><path d="M8 2v4M18 2v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 16.5l3 3 6-6" stroke="#ff6b4a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="org">KAIST 국제협력처</span><span class="sp"></span><span id="topx"></span></div>
-  <h1 id="ttl">KAIST 일정조사앱</h1>
+  <h1 id="ttl">국제협력처 일정조사 앱</h1>
   <p id="lead"></p>
 </div></header>
 <main class="main" id="app"><div class="card empty">불러오는 중…</div></main>
@@ -281,12 +281,12 @@ function cget(k) { try { const c = JSON.parse(localStorage.getItem(CK(k)) || 'nu
 function cset(k, v) { try { localStorage.setItem(CK(k), JSON.stringify({ t: Date.now(), v })); } catch (e) {} }
 function cclear() { try { Object.keys(localStorage).filter(k => k.startsWith('mp-c-') || k === 'mp-bk').forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('mp-bk'); } catch (e) {} BK.rows = null; BK.p = null; }
 function busyTyping() { const ae = document.activeElement; return ae && ae.closest && ae.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName); }
-function headMe() { if (A.me && A.me.super) { $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } if (A.me && !A.me.super) { head('KAIST 일정조사앱', `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
+function headMe() { if (A.me && A.me.super) { $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } if (A.me && !A.me.super) { head('국제협력처 일정조사 앱', `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
 async function adminGo(view, pid) {
   A.view = view; A.pid = pid || ''; A.fin = '';
   $('#topx').innerHTML = view !== 'list' ? '<button class="lang" data-act="list">← 목록</button>' : '';
   if (view === 'list') {
-    head('KAIST 일정조사앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.');
+    head('국제협력처 일정조사 앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.');
     const c = cget('home'); if (c) { A.list = c.list; A.me = c.me; A.orgs = c.orgs; headMe(); renderAdmin(); } else $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>';
     try { try { const h = await api('apiAdminHome', BOOT.key); A.list = h.list; A.me = h.me; if (h.orgs) A.orgs = h.orgs; } catch (e) { if (errMsg(e) !== '잘못된 요청입니다.') throw e; A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } }
     catch (e) { if (c && !isAuth(errMsg(e))) return toast('최신 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return fail(e); }
@@ -322,7 +322,7 @@ function mcpGuide() {
   return `<section class="card mg"><div class="mg-hero"><div><div class="mg-k">새 기능 · Claude 커넥터</div><h2>Claude에게 말로 시키는 일정 조사</h2><p>커넥터를 한 번 연결해 두면 Claude 채팅만으로 조사 만들기 → 초대 발송 → 현황 확인 → 확정 안내까지 처리합니다. PC·휴대폰 앱 모두 가능.</p></div><button class="mg-copy" data-act="mymcp">🔑 내 커넥터 주소 복사</button></div>
   <details class="mg-d"${op ? ' open' : ''}><summary data-act="mgtog">사용 방법 ${op ? '접기' : '펼치기'}</summary>
   <h3>🔌 연결하기 <span class="sub">처음 한 번, 약 2분</span></h3>
-  <div class="mg-steps"><div><b class="n">1</b><b>주소 복사</b><span>위 ‘내 커넥터 주소 복사’ 클릭</span></div><div><b class="n">2</b><b>커넥터 메뉴</b><span>claude.ai → 내 이름 → 설정 → 커넥터 → ‘사용자 지정 커넥터 추가’</span></div><div><b class="n">3</b><b>이름·주소 넣고 추가</b><span>이름 KAIST 일정조사앱, URL 붙여넣기. 인증은 ‘로그인 없음’, 경고 뜨면 ‘그래도 계속’</span></div><div><b class="n ok">✓</b><b>연결 확인</b><span>새 채팅에서 “일정 조사 목록 보여줘” → 내 목록이 나오면 완료</span></div></div>
+  <div class="mg-steps"><div><b class="n">1</b><b>주소 복사</b><span>위 ‘내 커넥터 주소 복사’ 클릭</span></div><div><b class="n">2</b><b>커넥터 메뉴</b><span>claude.ai → 내 이름 → 설정 → 커넥터 → ‘사용자 지정 커넥터 추가’</span></div><div><b class="n">3</b><b>이름·주소 넣고 추가</b><span>이름 KAIST 일정조사, URL 붙여넣기. 인증은 ‘로그인 없음’, 경고 뜨면 ‘그래도 계속’</span></div><div><b class="n ok">✓</b><b>연결 확인</b><span>새 채팅에서 “일정 조사 목록 보여줘” → 내 목록이 나오면 완료</span></div></div>
   <h3>💬 이렇게 말하면 됩니다</h3>
   <div class="mg-ex"><div><i>조사 만들기</i><q>다음 주 화·수 오후 2~5시, 30분 단위로 ‘○○ 회의’ 일정 조사 만들어줘. 참석자는 김소영 처장님, 정성훈 팀장님. 장소는 본관 4층 제2회의실</q></div><div><i>초대 발송</i><q>나한테 시험 메일 먼저 보내줘 → 이제 초대 메일 발송해줘</q></div><div><i>현황·리마인드</i><q>응답 현황 알려줘 / 미응답자에게 리마인드 보내줘</q></div><div><i>확정 안내</i><q>가장 많이 되는 시간으로 확정하고 안내 메일 보내줘 / Zoom으로 확정하고 팀 Zoom 회의실 링크 넣어줘</q></div></div>
   <div class="mg-warn"><b>⚠️ 꼭 기억하세요</b><ul><li><b>메일은 승인해야만 나갑니다.</b> “보내줘” 전에 받는 사람 명단을 꼭 확인하세요.</li><li><b>커넥터 주소는 비밀번호와 같습니다.</b> 다른 사람과 나누지 말고, 유출이 의심되면 팀장에게 재발급을 요청하세요.</li><li><b>이름 확인은 한 번 더.</b> 동명이인이 있을 수 있으니 참석자 이메일을 확인하세요.</li><li>조사 수정·삭제·대리 입력은 이 화면이 편합니다. 시간은 모두 한국 시간입니다.</li></ul></div>
@@ -673,7 +673,7 @@ try { if (localStorage.getItem('mp-big') === '1') document.body.classList.add('b
 if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
 else if (BOOT.mode === 'zoomcb') { head('Zoom 연결', ''); $('#app').innerHTML = '<div class="card empty">Zoom 연결 중…</div>'; (async () => { try { const u = await api('apiZoomCallback', BOOT.code, BOOT.state); $('#app').innerHTML = `<div class="card empty">Zoom 연결이 끝났습니다${u ? ` (${esc(u)})` : ''}. 이 창을 닫고 관리자 화면을 새로고침하세요.</div>`; } catch (e) { fail(e); } history.replaceState(null, '', location.pathname); })(); }
 else if (BOOT.mode === 'admin') { document.body.classList.add('adm'); BOOT.raw = BOOT.key; let s0 = ''; try { s0 = localStorage.getItem('mp-s-' + BOOT.raw) || ''; } catch (e) {} if (s0) BOOT.key = BOOT.raw + '.' + s0; adminGo('list'); bkLoad(); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
-else { head('KAIST 일정조사앱', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
+else { head('국제협력처 일정조사 앱', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
 }
 </script>
 </body>
