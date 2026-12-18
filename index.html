@@ -97,6 +97,8 @@ textarea{min-height:84px;resize:vertical}
 .final{background:var(--yesb);color:var(--yes);border-radius:12px;padding:14px 16px;font-weight:700;margin-bottom:14px}
 .final.off{background:var(--line);color:var(--mute)}
 .scroll{overflow-x:auto}
+.zchk{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}.zchk input{width:20px;min-height:20px;margin-top:2px;flex:none;accent-color:var(--blue)}.zchk span{display:flex;flex-direction:column;gap:2px}.zchk small{color:var(--mute);font-size:13px;font-weight:400}
+.ztag{display:inline-block;font-size:11.5px;font-weight:700;color:var(--blue);background:var(--blue2);border-radius:6px;padding:1px 6px;vertical-align:1px}.zinfo{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--blue2);font-size:14px}
 .mg .mg-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--blue);color:#fff;border-radius:14px;padding:20px 22px}.mg .mg-hero>div{flex:1;min-width:260px}.mg-k{font-size:12.5px;font-weight:700;opacity:.85}.mg .mg-hero h2{margin:4px 0 6px;color:#fff;font-size:21px}.mg .mg-hero p{margin:0;font-size:14px;line-height:1.6;opacity:.95}
 .mg-copy{background:#fff;color:var(--blue);border:0;font-weight:800;padding:12px 18px;border-radius:12px;white-space:nowrap}
 .mg-d summary{cursor:pointer;margin:14px 0 0;font-weight:700;color:var(--blue);font-size:14px}.mg h3{font-size:16px;margin:18px 0 10px}
@@ -172,27 +174,27 @@ const T = {
     resp:n=>`응답 ${n}명`, of:(a,b)=>`${b}명 중 ${a}명 응답`, best:'최다', who:'응답자', cmt:'의견', none:'아직 응답이 없습니다. 응답이 들어오면 바로 표시됩니다.',
     place:'장소', dl:'응답 마감', confirmed:'확정된 일정', closed:'응답이 마감되었습니다.', empty:'하나 이상의 시간대에 응답해 주세요.', you:'(나)', live:'자동 갱신 중',
     invalid:'링크가 올바르지 않습니다. 받으신 메일의 링크를 다시 확인해 주세요.', hi:n=>`${n}님, 가능한 시간을 알려 주세요.`, lead:'로그인 없이 응답할 수 있으며, 다시 열면 수정할 수 있습니다.',
-    unsel:'미선택', fail:'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.', closedErr:'응답이 마감되어 저장하지 못했습니다.', unsaved:'저장되지 않은 변경 사항이 있습니다.', save:'응답 저장', editBtn:'응답 수정', cancel:'취소', done:'제출한 응답입니다. 바꾸려면 ‘응답 수정’을 누르세요.' },
+    unsel:'미선택', fail:'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.', closedErr:'응답이 마감되어 저장하지 못했습니다.', unsaved:'저장되지 않은 변경 사항이 있습니다.', save:'응답 저장', editBtn:'응답 수정', cancel:'취소', done:'제출한 응답입니다. 바꾸려면 ‘응답 수정’을 누르세요.', zoom:'Zoom(온라인)으로 참석', zoomSub:'회의실에 오지 않고 온라인으로 참석하는 경우 체크하세요. 확정되면 접속 링크를 메일로 보내 드립니다.' },
   en: { yes:'Available', may:'If needed', no:'Unavailable', mine:'Your availability', pick:'Please choose for each time slot.', edit:'You can update your earlier reply.', note:'Comment (optional)',
     noteph:'e.g. On Tuesday I am free only after 3 pm', submit:'Submit', update:'Update reply', saved:'Your reply has been saved. Thank you.', results:'Live results',
     resp:n=>`${n} ${n===1?'reply':'replies'}`, of:(a,b)=>`${a} of ${b} replied`, best:'Top', who:'Name', cmt:'Comment', none:'No replies yet. They will appear here as they come in.',
     place:'Venue', dl:'Reply by', confirmed:'Confirmed time', closed:'This poll is closed.', empty:'Please answer at least one time slot.', you:'(you)', live:'Live',
     invalid:'This link is not valid. Please check the link in your email.', hi:n=>`${n}, please share your availability.`, lead:'No sign-in needed. Open the link again to change your reply.',
-    unsel:'No answer', fail:'Could not save. Please try again shortly.', closedErr:'The poll has closed, so your reply was not saved.', unsaved:'You have unsaved changes.', save:'Save reply', editBtn:'Edit reply', cancel:'Cancel', done:'This is your saved reply. Click “Edit reply” to change it.' }
+    unsel:'No answer', fail:'Could not save. Please try again shortly.', closedErr:'The poll has closed, so your reply was not saved.', unsaved:'You have unsaved changes.', save:'Save reply', editBtn:'Edit reply', cancel:'Cancel', done:'This is your saved reply. Click “Edit reply” to change it.', zoom:'I will join via Zoom (online)', zoomSub:'Check this if you will join online instead of in person. We will email you the link once the time is confirmed.' }
 };
 
 /* ── 공통: 집계 화면 ── */
 function results(d, L, admin) {
   const t = T[L], slots = d.slots, rs = d.board, n = rs.length;
-  const c = slots.map(s => { let y = 0, m = 0; rs.forEach(r => { const v = r.answers[s.id]; if (v === 2) y++; else if (v === 1) m++; }); return { s, y, m, sc: y * 2 + m }; });
+  const c = slots.map(s => { let y = 0, m = 0, z = 0; rs.forEach(r => { const v = r.answers[s.id]; if (v === 2) { y++; if (r.zoom) z++; } else if (v === 1) m++; }); return { s, y, m, z, sc: y * 2 + m }; });
   const max = Math.max(0, ...c.map(x => x.sc)), fin = d.poll.finalSlot;
   const bars = c.map(x => `<div class="bar ${x.sc === max && max > 0 && !fin ? 'best' : ''}">
-    <div class="lab"><span class="when" data-best="${esc(t.best)}">${esc(fD(x.s.date, L))}<small>${esc(x.s.start)}–${esc(x.s.end)}</small></span><b>${esc(t.yes)} ${x.y} · ${esc(t.may)} ${x.m}</b></div>
+    <div class="lab"><span class="when" data-best="${esc(t.best)}">${esc(fD(x.s.date, L))}<small>${esc(x.s.start)}–${esc(x.s.end)}</small></span><b>${esc(t.yes)} ${x.y}${x.z ? ` <span class="ztag">Zoom ${x.z}</span>` : ''} · ${esc(t.may)} ${x.m}</b></div>
     <div class="track"><i style="width:${x.y / Math.max(n,1) * 100}%;background:var(--yes)"></i><i style="width:${x.m / Math.max(n,1) * 100}%;background:var(--may)"></i></div>
     ${admin && d.poll.status !== 'final' ? `<div style="margin-top:6px"><button class="ghost sm" data-act="fin" data-id="${esc(x.s.id)}">이 시간으로 확정</button></div>` : ''}</div>`).join('');
   const mk = v => v === 2 ? '<span class="m2">●</span>' : v === 1 ? '<span class="m1">▲</span>' : v === 0 ? '<span class="m0">✕</span>' : '<span class="m0">–</span>';
   const grid = n ? `<div class="scroll" style="margin-top:22px"><table><thead><tr><th>${esc(t.who)}</th>${slots.map(s => `<th>${esc(fD(s.date, L))}<br>${esc(s.start)}</th>`).join('')}<th>${esc(t.cmt)}</th></tr></thead>
-    <tbody>${rs.map(r => `<tr class="${r.isMe ? 'me' : ''}"><td><b>${esc(r.name)}</b>${r.isMe ? ` <span class="sub">${esc(t.you)}</span>` : ''}${r.by === 'admin' ? ` <span class="sub">(${L === 'en' ? 'entered by organizer' : '주최자 입력'})</span>` : ''}</td>${slots.map(s => `<td>${mk(r.answers[s.id])}</td>`).join('')}<td class="note">${esc(r.comment)}</td></tr>`).join('')}</tbody></table></div>
+    <tbody>${rs.map(r => `<tr class="${r.isMe ? 'me' : ''}"><td><b>${esc(r.name)}</b>${r.zoom ? ' <span class="ztag">Zoom</span>' : ''}${r.isMe ? ` <span class="sub">${esc(t.you)}</span>` : ''}${r.by === 'admin' ? ` <span class="sub">(${L === 'en' ? 'entered by organizer' : '주최자 입력'})</span>` : ''}</td>${slots.map(s => `<td>${mk(r.answers[s.id])}</td>`).join('')}<td class="note">${esc(r.comment)}</td></tr>`).join('')}</tbody></table></div>
     <div class="legend"><span class="m2">● ${esc(t.yes)}</span><span class="m1">▲ ${esc(t.may)}</span><span>✕ ${esc(t.no)} · – ${esc(t.unsel)}</span></div>`
     : `<div class="empty">${esc(t.none)}</div>`;
   return `<section class="card"><div class="row"><h2 style="margin:0">${esc(t.results)}</h2><span class="sp"></span><span class="live">${esc(t.live)}</span><span class="sub">${esc(d.invited ? t.of(n, d.invited) : t.resp(n))}</span></div>
@@ -207,7 +209,7 @@ function infoCard(d, L) {
 }
 
 /* ── 참석자 화면 ── */
-const R = { d: null, sel: {}, note: '', dirty: false, L: 'ko', busy: false, editing: false };
+const R = { d: null, sel: {}, note: '', dirty: false, L: 'ko', busy: false, editing: false, zoom: false };
 function guessLang() { try { const s = localStorage.getItem('mp-lang'); if (s) return s; } catch (e) {} return /^ko/i.test(navigator.language || 'ko') ? 'ko' : 'en'; }
 function renderRespond() {
   const d = R.d, L = R.L, t = T[L];
@@ -220,6 +222,7 @@ function renderRespond() {
   const form = open ? `<section class="card"><h2>${esc(d.myName ? t.hi(d.myName) : t.mine)}</h2><p class="sub" style="margin-top:-6px">${esc(!ed ? t.done : d.me ? t.pick + ' ' + t.edit : t.pick + ' ' + t.lead)}</p>
     <div class="resp">${d.slots.map(s => { const v = R.sel[s.id]; return `<div class="rs"><div class="when">${esc(fD(s.date, L))}<small>${esc(s.start)}–${esc(s.end)}</small></div>
       <div class="seg" role="group"><button data-act="v" data-id="${esc(s.id)}" data-v="2" class="${v === 2 ? 'on2' : ''}" aria-pressed="${v === 2}"${dis}>${esc(t.yes)}</button><button data-act="v" data-id="${esc(s.id)}" data-v="1" class="${v === 1 ? 'on1' : ''}" aria-pressed="${v === 1}"${dis}>${esc(t.may)}</button><button data-act="v" data-id="${esc(s.id)}" data-v="0" class="${v === 0 ? 'on0' : ''}" aria-pressed="${v === 0}"${dis}>${esc(t.no)}</button></div></div>`; }).join('')}</div>
+    ${isZoomP(d.poll.place) ? '' : `<label class="zchk"><input type="checkbox" id="rzoom" data-act="rzoom"${R.zoom ? ' checked' : ''}${dis}><span><b>💻 ${esc(t.zoom)}</b><small>${esc(t.zoomSub)}</small></span></label>`}
     <label for="note">${esc(t.note)}</label><input id="note" maxlength="300" value="${esc(R.note)}" placeholder="${esc(t.noteph)}"${dis}>
     <div class="row" style="margin-top:16px"><span class="sub">${R.dirty && d.me ? esc(t.unsaved) : ''}</span><span class="sp"></span>${ed ? `${d.me ? `<button data-act="cancel">${esc(t.cancel)}</button>` : ''}<button class="pri" data-act="save" ${R.busy ? 'disabled' : ''}>${esc(t.save)}</button>` : `<button class="pri" data-act="edit">${esc(t.editBtn)}</button>`}</div></section>` : '';
   $('#app').innerHTML = infoCard(d, L) + (form ? `<div class="duo">${form}${results(d, L, false)}</div>` : results(d, L, false));
@@ -228,7 +231,7 @@ async function loadRespond(first) {
   try {
     const d = await api('apiRespondGet', BOOT.token);
     R.d = d;
-    if (first || !R.dirty) { R.sel = d.me ? { ...d.me.answers } : {}; R.note = d.me ? d.me.comment || '' : ''; if (first && d.me && d.me.lang) R.L = d.me.lang; }
+    if (first || !R.dirty) { R.sel = d.me ? { ...d.me.answers } : {}; R.note = d.me ? d.me.comment || '' : ''; R.zoom = !!(d.me && d.me.zoom); if (first && d.me && d.me.lang) R.L = d.me.lang; }
     $('#org').textContent = R.L === 'en' ? d.org.en : d.org.ko;
     if (first || !document.activeElement || document.activeElement.id !== 'note') renderRespond();
   } catch (e) {
@@ -341,6 +344,7 @@ function renderAdmin() {
     ${isTbd(p.place) ? '<p style="margin:10px 0 0;color:#b45309;font-weight:600">장소가 미정입니다. 안내 메일을 보내기 전에 확정 장소를 정해 주세요.</p>' : ''}
     <label for="fin-ls">확정 장소</label><select id="fin-ls">${PLACES.map(x => `<option${x === p.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${p.place && !PLACES.includes(p.place) ? ' selected' : ''}>직접 입력</option></select><input id="fin-l" maxlength="100" value="${esc(p.place && !PLACES.includes(p.place) ? p.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${p.place && !PLACES.includes(p.place) ? '' : 'display:none'}">
     ${A.me && A.me.zoom && A.me.zoom.connected ? `<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:12px"><input type="checkbox" id="fin-zauto" ${isZoomP(p.place) ? 'checked' : ''} style="width:20px;min-height:20px"> Zoom 회의 자동 생성 <span class="sub">(${esc(A.me.zoom.user || '팀 공용 계정')})</span></label>` : ''}
+    ${(() => { const zs = d.board.filter(r => r.zoom && (r.answers[finSlot.id] === 2 || r.answers[finSlot.id] === 1)); return zs.length ? `<p class="zinfo">💻 Zoom 참석 ${zs.length}명: ${esc(zs.map(r => r.name).join(', '))}<br><span class="sub">아래 링크가 비어 있으면 팀 Zoom 회의실 링크가 자동으로 들어가고, 이분들 메일 맨 위에 접속 버튼이 표시됩니다.</span></p>` : ''; })()}
     <label for="fin-z">온라인 회의 링크 직접 입력 <span class="sub">(선택, 자동 생성 대신 쓸 때)</span></label><input id="fin-z" maxlength="500" value="${esc(p.meetLink || '')}" placeholder="https://kaist.zoom.us/j/...">${A.me && A.me.zoom && A.me.zoom.room ? '<div class="row" style="margin-top:6px"><button type="button" class="ghost sm" data-act="zroom">팀 Zoom 회의실 링크 넣기</button><span class="sub">시간이 겹치는 회의가 없는지 확인하세요.</span></div>' : ''}
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fin-mail" checked style="width:20px;min-height:20px"> 참석자 ${inv.length}명에게 확정 메일(캘린더 파일 첨부) 발송</label>
     <div class="row" style="margin-top:10px"><button data-act="fincancel">취소</button><button class="pri" data-act="finok" ${A.busy ? 'disabled' : ''}>확정</button></div></div>` : '';
@@ -487,6 +491,7 @@ function pxDraw() {
   const d = A.d, px = A.px, i = d.invitees.find(x => x.token === px.token) || {};
   modal(`<h2>대리 입력 · ${esc(i.name || i.email || '')}</h2><p class="sub" style="margin-top:-6px">전화나 구두로 받은 답을 넣으세요. 응답 현황에 ‘주최자 입력’으로 표시되고, 본인이 다시 저장하면 본인 응답으로 바뀝니다.</p>
     <div class="resp">${d.slots.map(s => { const v = px.sel[s.id]; return `<div class="rs"><div class="when">${esc(fD(s.date))}<small>${esc(s.start)}–${esc(s.end)}</small></div><div class="seg" role="group">${[[2, '가능', 'on2'], [1, '조율 가능', 'on1'], [0, '불가', 'on0']].map(([n, l, c]) => `<button data-act="pxv" data-id="${esc(s.id)}" data-v="${n}" class="${v === n ? c : ''}" aria-pressed="${v === n}">${l}</button>`).join('')}</div></div>`; }).join('')}</div>
+    ${isZoomP(d.poll.place) ? '' : `<label class="zchk"><input type="checkbox" id="pxzoom"${px.zoom ? ' checked' : ''}><span><b>💻 Zoom(온라인)으로 참석</b></span></label>`}
     <label for="pxnote">의견 (선택)</label><input id="pxnote" maxlength="300" value="${esc(px.note)}">
     <div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="pxok" ${Object.keys(px.sel).length ? '' : 'disabled'}>저장</button></div>`);
 }
@@ -505,15 +510,16 @@ document.addEventListener('click', async ev => {
   if (BOOT.mode === 'respond') {
     const t = T[R.L];
     if (a === 'lang') { R.L = R.L === 'ko' ? 'en' : 'ko'; try { localStorage.setItem('mp-lang', R.L); } catch (e) {} const n = $('#note'); if (n) R.note = n.value; if (R.d) $('#org').textContent = R.d.org[R.L]; return renderRespond(); }
+    if (a === 'rzoom') { R.zoom = b.checked; R.dirty = true; const n = $('#note'); if (n) R.note = n.value; return; }
     if (a === 'v') { const v = +b.dataset.v; R.sel[id] = R.sel[id] === v ? undefined : v; const n = $('#note'); if (n) R.note = n.value; R.dirty = true; return renderRespond(); }
     if (a === 'edit') { R.editing = true; return renderRespond(); }
-    if (a === 'cancel') { R.editing = false; R.dirty = false; R.sel = R.d.me ? { ...R.d.me.answers } : {}; R.note = R.d.me ? R.d.me.comment || '' : ''; return renderRespond(); }
+    if (a === 'cancel') { R.editing = false; R.dirty = false; R.sel = R.d.me ? { ...R.d.me.answers } : {}; R.note = R.d.me ? R.d.me.comment || '' : ''; R.zoom = !!(R.d.me && R.d.me.zoom); return renderRespond(); }
     if (a === 'save') {
       const n = $('#note'); if (n) R.note = n.value;
       const s = {}; Object.keys(R.sel).forEach(k => { if (R.sel[k] !== undefined) s[k] = R.sel[k]; });
       if (!Object.keys(s).length) return toast(t.empty);
       R.busy = true; renderRespond();
-      try { R.d = await api('apiRespondSave', BOOT.token, s, R.note, R.L); R.dirty = false; R.editing = false; R.sel = { ...R.d.me.answers }; toast(t.saved); }
+      try { R.d = await api('apiRespondSave', BOOT.token, s, R.note, R.L, !!R.zoom); R.dirty = false; R.editing = false; R.sel = { ...R.d.me.answers }; toast(t.saved); }
       catch (e) { toast(/CLOSED/.test(errMsg(e)) ? t.closedErr : t.fail); }
       R.busy = false; return renderRespond();
     }
@@ -568,9 +574,9 @@ document.addEventListener('click', async ev => {
     return;
   }
   const d = A.d; if (!d) return;
-  if (a === 'proxy') { const r = d.board.find(x => x.token === id); A.px = { token: id, sel: r ? { ...r.answers } : {}, note: r ? r.comment || '' : '' }; return pxDraw(); }
-  if (a === 'pxv') { A.px.note = ($('#pxnote') || {}).value ?? A.px.note; A.px.sel[id] = +b.dataset.v; return pxDraw(); }
-  if (a === 'pxok') { const px = A.px; px.note = $('#pxnote').value; closeModal(); try { await act('apiAdminProxySave', '저장', A.pid, px.token, px.sel, px.note); toast('대리 입력을 저장했습니다.'); A.d = await api('apiAdminGet', BOOT.key, A.pid); } catch (e) {} return renderAdmin(); }
+  if (a === 'proxy') { const r = d.board.find(x => x.token === id); A.px = { token: id, sel: r ? { ...r.answers } : {}, note: r ? r.comment || '' : '', zoom: !!(r && r.zoom) }; return pxDraw(); }
+  if (a === 'pxv') { A.px.note = ($('#pxnote') || {}).value ?? A.px.note; if ($('#pxzoom')) A.px.zoom = $('#pxzoom').checked; A.px.sel[id] = +b.dataset.v; return pxDraw(); }
+  if (a === 'pxok') { const px = A.px; px.note = $('#pxnote').value; if ($('#pxzoom')) px.zoom = $('#pxzoom').checked; closeModal(); try { await act('apiAdminProxySave', '저장', A.pid, px.token, px.sel, px.note, !!px.zoom); toast('대리 입력을 저장했습니다.'); A.d = await api('apiAdminGet', BOOT.key, A.pid); } catch (e) {} return renderAdmin(); }
   if (a === 'link') { const i = d.invitees.find(x => x.token === id); return i && i.link ? copy(i.link, `${i.name || i.email}님 링크를 복사했습니다.`) : toast('웹앱 배포 후 링크가 생성됩니다.'); }
   try {
     if (a === 'send') { const n = await act('apiAdminSendInvites', '발송', A.pid, 'new'); toast(`초대 메일 ${n}건을 보냈습니다.`); }
