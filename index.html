@@ -156,6 +156,7 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 @media(max-width:900px){.btnhelp{grid-template-columns:max-content minmax(0,1fr)}}
 @media(max-width:760px){table.otab thead{display:none}table.otab,table.otab tbody,table.otab tr,table.otab td{display:block;width:auto}table.otab tr{padding:12px 0;border-bottom:1px solid var(--line)}table.otab td{border:0;padding:2px 0}table.otab td:nth-child(2){color:var(--mute);font-size:14px;word-break:break-all}table.otab td:nth-child(3){display:none}body.adm td.obtn .row2{justify-content:flex-start;margin-top:8px}.btnhelp{grid-template-columns:minmax(0,1fr);gap:0}.btnhelp dd{margin:0 0 6px}}
 @media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}.slotadd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slotadd .d,.slotadd button{grid-column:1/-1}.rs{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;min-width:0}.pitem{grid-template-columns:auto minmax(0,1fr)}.pitem .tag{grid-column:2;justify-self:start}}
+.ap-opt{display:block;font-weight:400;margin:6px 0;cursor:pointer}.ap-opt .hint{display:block;margin:2px 0 0 22px}
 </style>
 </head>
 <body>
@@ -389,9 +390,9 @@ function deptHtml() {
   const st = { pending: 'tag', approved: 'tag', active: 'tag ok', stopped: 'tag off', rejected: 'tag off' };
   const act = (d, k, t) => `<button class="ghost sm" data-act="dept" data-id="${esc(d.code)}" data-k="${k}">${t}</button>`;
   const rows = DP.list.map(d => { const s = d.stats || {}, rate = s.invited ? Math.round(s.responded / s.invited * 100) + '%' : '—';
-    const btn = d.status === 'pending' ? act(d, 'approve', '승인') + act(d, 'reject', '반려') : d.status === 'approved' ? act(d, 'resend', '설치 안내 재발송') + act(d, 'stop', '중지') : d.status === 'active' ? act(d, 'stop', '중지') : d.status === 'stopped' ? act(d, 'resume', '재개') : act(d, 'approve', '승인');
+    const btn = d.status === 'pending' ? act(d, 'approve', '승인') + act(d, 'reject', '반려') : d.status === 'approved' ? act(d, 'resend', d.mode === 'hosted' ? '생성 다시 시도' : '설치 안내 재발송') + act(d, 'stop', '중지') : d.status === 'active' ? act(d, 'stop', '중지') : d.status === 'stopped' ? act(d, 'resume', '재개') : act(d, 'approve', '승인');
     return `<tr><td><b>${esc(d.name)}</b><div class="sub">${esc(d.code)} · ${esc(d.applicant)} ${esc(d.email)}${d.tel ? ' · ' + esc(d.tel) : ''}</div><div class="sub">공용계정 ${esc(d.account)}${d.purpose ? ' · ' + esc(d.purpose) : ''}</div></td>
-      <td><span class="${st[d.status] || 'tag'}">${esc(d.statusKo)}</span>${d.version ? `<div class="sub">v${esc(d.version)}</div>` : ''}</td>
+      <td><span class="${st[d.status] || 'tag'}">${esc(d.statusKo)}</span><div class="sub">${d.mode === 'hosted' ? '간편형' : '설치형'}${d.version ? ' · v' + esc(d.version) : ''}</div></td>
       <td>${d.stats ? `조사 ${s.polls}건(30일 ${s.polls30}) · 확정 ${s.finalized}<div class="sub">초대 ${s.invited}명 · 응답률 ${rate} · 주최자 ${s.organizers}명</div><div class="sub">마지막 사용 ${esc(String(s.last || '—').slice(0, 10))} · 보고 ${esc(String(d.reportAt || '').slice(5, 16))}</div>` : `<span class="sub">${d.installedAt ? '보고 대기' : d.approvedAt ? '설치 전' : '신청 ' + esc(String(d.appliedAt).slice(0, 10))}</span>`}</td>
       <td style="white-space:nowrap">${btn}${act(d, 'delete', '삭제')}</td></tr>`; }).join('');
   const tot = DP.list.filter(d => d.status === 'active').length;
@@ -400,7 +401,7 @@ function deptHtml() {
     ${DP.err ? `<p class="sub">${esc(DP.err)}</p>` : ''}
     <div class="scroll" style="margin-top:12px">${rows ? `<table class="inv otab"><thead><tr><th>부서</th><th>상태</th><th>활용 현황</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">아직 신청한 부서가 없습니다.</div>'}</div>`;
 }
-const DACT = { approve: ['승인', '설치 안내 메일(설치 링크·부서코드·설치 토큰)이 신청자에게 갑니다.'], resend: ['설치 안내 재발송', '같은 설치 토큰으로 안내 메일을 다시 보냅니다.'], stop: ['사용 중지', '이 부서 화면이 열리지 않고, 부서 앱도 다음 보고 때 멈춥니다. 부서 자료는 부서 드라이브에 그대로 남습니다.'], resume: ['재개', '다시 사용할 수 있게 합니다.'], reject: ['반려', '신청을 반려합니다(메일은 가지 않음).'], delete: ['삭제', '목록에서 지우고 설치 토큰을 없앱니다. 설치된 부서 앱은 더 이상 열리지 않습니다.'] };
+const DACT = { approve: ['승인', '간편형은 부서 앱이 바로 만들어지고 관리자 주소가 신청자에게 메일로 갑니다(30초쯤 걸림). 설치형은 설치 안내 메일이 갑니다.'], resend: ['다시 보내기', '간편형은 부서 앱 만들기를 다시 시도하고, 설치형은 같은 설치 토큰으로 안내 메일을 다시 보냅니다.'], stop: ['사용 중지', '이 부서 화면이 열리지 않고, 부서 앱도 다음 보고 때 멈춥니다. 부서 자료는 부서 드라이브에 그대로 남습니다.'], resume: ['재개', '다시 사용할 수 있게 합니다.'], reject: ['반려', '신청을 반려합니다(메일은 가지 않음).'], delete: ['삭제', '목록에서 지우고 설치 토큰을 없앱니다. 설치된 부서 앱은 더 이상 열리지 않습니다.'] };
 /* ── 부서 사용 신청 화면(?apply=1) ── */
 function renderApply() {
   head('일정조사 앱 사용 신청', '부서 공용 구글 계정으로 설치하면 부서 전용 일정조사 앱이 만들어집니다.');
@@ -409,10 +410,15 @@ function renderApply() {
     <div class="g2"><div>${f('ap-name', '부서명(국문)', '', '예: KAIST 학생정책처')}</div><div>${f('ap-nameEn', '부서명(영문)', '선택', 'Office of ..., KAIST')}</div></div>
     <div class="g2"><div>${f('ap-applicant', '신청자 이름·직함', '', '예: 학생정책팀장 홍길동')}</div><div>${f('ap-tel', '전화', '', '042-350-0000')}</div></div>
     ${f('ap-email', '신청자 메일', '설치 안내가 이 주소로 갑니다', 'name@kaist.ac.kr')}
-    ${f('ap-account', '부서 구글 공용계정', '@kaist.edu 구글 계정만 가능(예: irt@kaist.edu, @kaist.ac.kr 메일은 불가). 앱의 메일은 이 계정에서 나갑니다', 'team@kaist.edu')}
+    <label>운영 방식</label>
+    <label class="ap-opt"><input type="radio" name="ap-mode" value="hosted" checked> <b>간편형(권장)</b> <span class="hint">승인되면 바로 사용. 설치 없음. 국제협력처 서버에서 부서 전용으로 운영하며, 메일은 부서 이름으로 나가고 회신은 부서로 옵니다</span></label>
+    <label class="ap-opt"><input type="radio" name="ap-mode" value="install"> <b>설치형</b> <span class="hint">부서 구글 공용계정에 직접 설치(약 10분). 메일 발신 주소·자료 소유를 부서 계정으로 하려는 경우</span></label>
+    ${f('ap-account', '부서 구글 공용계정', '@kaist.edu 구글 계정(예: irt@kaist.edu). 설치형은 필수, 간편형은 선택(넣으면 부서 DB 시트를 이 계정에 공유)', 'team@kaist.edu')}
+    ${f('ap-replyTo', '참석자 회신 받을 메일', '선택. 비우면 신청자 메일', 'team@kaist.ac.kr')}
+    <label for="ap-places">자주 쓰는 회의실<span class="hint">선택. 한 줄에 하나</span></label><textarea id="ap-places" rows="2" placeholder="예: 본관 3층 회의실"></textarea>
     <label for="ap-purpose">사용 목적<span class="hint">선택</span></label><textarea id="ap-purpose" rows="3"></textarea>
     <div class="row" style="margin-top:16px"><span class="sp"></span><button class="pri" data-act="apply">신청</button></div></section>
-    <section class="card sub"><b>준비물</b> · PC(휴대폰으로는 설치 불가) · 부서 구글 공용계정(@kaist.edu)과 비밀번호 · 설치 시간 약 10분<br>신청 → 국제협력팀 승인(영업일 1일 이내) → 설치 안내 메일(설치 링크·부서코드·설치 토큰) → 공용계정으로 사본 만들기·정보 입력·웹앱 배포 순서입니다.</section>`;
+    <section class="card sub"><b>간편형</b> · 신청 → 국제협력팀 승인(영업일 1일 이내) → 관리자 주소 메일 도착 → 바로 사용<br><b>설치형</b> · 승인 후 설치 안내 메일 → PC에서 부서 공용계정으로 사본 만들기·정보 입력·웹앱 배포(약 10분)</section>`;
 }
 function renderAdmin() {
   const app = $('#app');
@@ -659,10 +665,10 @@ document.addEventListener('click', async ev => {
   if (a === 'close') return closeModal();
   if (BOOT.mode === 'apply') {
     if (a !== 'apply') return;
-    const v = k => ($('#ap-' + k).value || '').trim(), f = { name: v('name'), nameEn: v('nameEn'), applicant: v('applicant'), tel: v('tel'), email: v('email'), account: v('account'), purpose: v('purpose') };
-    if (!/^[^\s@]+@kaist\.edu$/i.test(f.account)) return toast('부서 구글 공용계정은 @kaist.edu 구글 계정이어야 합니다.');
+    const v = k => ($('#ap-' + k).value || '').trim(), mode = ($('input[name="ap-mode"]:checked') || {}).value || 'hosted', f = { mode, name: v('name'), nameEn: v('nameEn'), applicant: v('applicant'), tel: v('tel'), email: v('email'), account: v('account'), replyTo: v('replyTo'), places: v('places'), purpose: v('purpose') };
+    if ((mode === 'install' || f.account) && !/^[^\s@]+@kaist\.edu$/i.test(f.account)) return toast(mode === 'install' ? '설치형은 부서 구글 공용계정(@kaist.edu)이 필요합니다.' : '부서 구글 공용계정은 @kaist.edu 구글 계정이어야 합니다.');
     b.disabled = true;
-    try { await api('apiDeptApply', f); $('#app').innerHTML = `<div class="card empty">신청을 받았습니다. 국제협력팀 확인 후 ${esc(f.email)}로 설치 안내 메일을 보내 드립니다.</div>`; } catch (e) { toast(errMsg(e)); b.disabled = false; }
+    try { await api('apiDeptApply', f); $('#app').innerHTML = `<div class="card empty">신청을 받았습니다. 국제협력팀 승인 후 ${esc(f.email)}로 ${mode === 'hosted' ? '관리자 주소(바로 사용)' : '설치 안내'} 메일을 보내 드립니다.</div>`; } catch (e) { toast(errMsg(e)); b.disabled = false; }
     return;
   }
   if (BOOT.mode === 'respond') {
@@ -699,7 +705,7 @@ document.addEventListener('click', async ev => {
   if (a === 'dreload') { DP.list = null; DP.err = ''; return deptLoad(true); }
   if (a === 'dcopy') return copy(location.href.split('?')[0] + '?apply=1', '신청 화면 주소를 복사했습니다. 신청을 원하는 부서에 전달하세요.');
   if (a === 'dept') { const d = (DP.list || []).find(x => x.code === id), k = b.dataset.k, m = DACT[k]; if (!d || !m) return; return modal(`<h2>${esc(m[0])}</h2><p><b>${esc(d.name)}</b> (${esc(d.code)})</p><p class="sub">${esc(m[1])}</p><div class="row" style="margin-top:16px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="deptok" data-id="${esc(d.code)}" data-k="${k}">${esc(m[0])}</button></div>`); }
-  if (a === 'deptok') { closeModal(); try { await api('apiDeptAct', BOOT.key, id, b.dataset.k); toast('처리했습니다.'); } catch (e) { toast(errMsg(e)); } DP.list = null; return deptLoad(true); }
+  if (a === 'deptok') { closeModal(); toast('처리 중입니다. 간편형 승인은 30초쯤 걸립니다.'); try { await api('apiDeptAct', BOOT.key, id, b.dataset.k); toast('처리했습니다.'); } catch (e) { toast(errMsg(e)); } DP.list = null; return deptLoad(true); }
   if (a === 'olink' || a === 'omcp') { const o = (A.orgs || []).find(x => x.id === id); return o && copy(a === 'olink' ? o.link : o.mcp, `${o.name || o.email}님 ${a === 'olink' ? '주최자 주소' : '커넥터 주소'}를 복사했습니다.`); }
   if (a === 'zroom') { const z = $('#fin-z'), s = $('#fin-ls'); if (z) z.value = A.me.zoom.room; if (s) { s.value = 'Zoom (온라인)'; $('#fin-l').style.display = 'none'; } const za = $('#fin-zauto'); if (za) za.checked = false; return toast('팀 Zoom 회의실 링크를 넣었습니다.'); }
   if (a === 'login') { const pw = $('#pw0').value; if (!pw) return toast('비밀번호를 넣어 주세요.'); b.disabled = true; try { const r = await api('apiAdminLogin', BOOT.raw, pw); sessSet(r.token); if (r.mustChange) return authView(PWCHG_MSG); A.me = null; bkLoad(); return adminGo('list'); } catch (e) { b.disabled = false; return toast(errMsg(e)); } }
