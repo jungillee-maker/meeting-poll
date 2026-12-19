@@ -416,6 +416,7 @@ function renderApply() {
     ${f('ap-account', '부서 구글 공용계정', '@kaist.edu 구글 계정(예: irt@kaist.edu). 설치형은 필수, 간편형은 선택(넣으면 부서 DB 시트를 이 계정에 공유)', 'team@kaist.edu')}
     ${f('ap-replyTo', '참석자 회신 받을 메일', '선택. 비우면 신청자 메일', 'team@kaist.ac.kr')}
     <label for="ap-places">자주 쓰는 회의실<span class="hint">선택. 한 줄에 하나</span></label><textarea id="ap-places" rows="2" placeholder="예: 본관 3층 회의실"></textarea>
+    ${f('ap-zoom', '부서 Zoom 회의실 주소', '선택. 부서 공용 Zoom 개인 회의실 링크. 넣으면 회의 확정 때 한 번에 넣을 수 있고, 나중에 관리자 화면에서 바꿀 수 있습니다', 'https://kaist.zoom.us/my/부서ID')}
     <label for="ap-purpose">사용 목적<span class="hint">선택</span></label><textarea id="ap-purpose" rows="3"></textarea>
     <div class="row" style="margin-top:16px"><span class="sp"></span><button class="pri" data-act="apply">신청</button></div></section>
     <section class="card sub"><b>간편형</b> · 신청 → 국제협력팀 승인(영업일 1일 이내) → 관리자 주소 메일 도착 → 바로 사용<br><b>설치형</b> · 승인 후 설치 안내 메일 → PC에서 부서 공용계정으로 사본 만들기·정보 입력·웹앱 배포(약 10분)</section>`;
@@ -436,6 +437,10 @@ function renderAdmin() {
       ${A.me.zoom && A.me.zoom.ready ? '' : '<!--'}<div class="row" style="margin-top:14px;align-items:center"><b>Zoom 자동 생성</b><span class="sub">${A.me.zoom && A.me.zoom.connected ? `연결됨 · ${esc(A.me.zoom.user || '')}` : A.me.zoom && A.me.zoom.ready ? '앱 키 등록됨 · 연결 필요' : '앱 키 미등록'}</span><span class="sp"></span>${A.me.zoom && A.me.zoom.ready ? `<button class="ghost sm" data-act="zon">${A.me.zoom.connected ? '다시 연결' : 'Zoom 연결'}</button>` : ''}${A.me.zoom && A.me.zoom.connected ? '<button class="ghost sm" data-act="zoff">연결 해제</button>' : ''}</div>${A.me.zoom && A.me.zoom.ready ? '' : '-->'}
       <div class="ac" style="margin-top:14px"><input class="acq" data-target="#orgq" placeholder="이름으로 찾아 추가 (예: 김소영)" autocomplete="off"><div class="acl" hidden></div></div>
       <div class="row" style="margin-top:8px"><input id="orgq" placeholder="이름 이메일 (예: 홍길동 hong@kaist.ac.kr)" style="flex:1;min-width:220px"><button class="pri" data-act="oadd" ${A.busy ? 'disabled' : ''}>주최자 추가</button></div></section>` : ''}
+      ${A.me && A.me.super && DEPT_ ? `<section class="card" id="dzoom"><div class="row"><h2 style="margin:0">부서 Zoom 회의실</h2><span class="sp"></span><span class="tag ${A.me.zoom && A.me.zoom.room ? 'ok' : 'off'}">${A.me.zoom && A.me.zoom.room ? '등록됨' : '미등록'}</span></div>
+      <p class="sub" style="margin:8px 0 0">부서 공용 Zoom의 <b>개인 회의실 링크</b>를 등록하면, 회의를 확정할 때 <b>[팀 Zoom 회의실 링크 넣기]</b> 버튼이 생기고 Zoom 참석자가 있으면 링크가 자동으로 들어갑니다. 한 회의실을 함께 쓰므로 시간이 겹치지 않게 주의하세요.</p>
+      <details class="sub" style="margin-top:8px"><summary style="cursor:pointer"><b>링크 찾는 법</b></summary><ol style="margin:6px 0 0;padding-left:20px;line-height:1.7"><li>부서 공용 Zoom 계정으로 <b>kaist.zoom.us</b> 로그인</li><li>왼쪽 <b>[프로필]</b> → ‘개인 회의 ID’ 옆 초대 링크 복사 (또는 [회의] → [개인 회의실] → [초대 복사])</li><li>예: https://kaist.zoom.us/my/부서ID 또는 https://kaist.zoom.us/j/1234567890?pwd=…</li><li>아래 칸에 붙여 넣고 <b>[저장]</b></li></ol></details>
+      <div class="row" style="margin-top:10px"><input id="dzurl" value="${esc((A.me.zoom && A.me.zoom.room) || '')}" placeholder="https://kaist.zoom.us/my/부서ID" style="flex:1;min-width:220px"><button class="pri" data-act="dzsave" ${A.busy ? 'disabled' : ''}>저장</button>${A.me.zoom && A.me.zoom.room ? '<button class="ghost" data-act="dzdel">지우기</button>' : ''}</div></section>` : ''}
       ${A.me && A.me.super && !DEPT_ ? `<section class="card" id="depts">${deptHtml()}</section>` : ''}
       <section class="card sub">① 새 일정 조사에 회의 정보·후보 시간·참석자를 입력 → ② ‘초대 메일 발송’ → ③ 응답이 실시간 집계됨 → ④ 미응답자 리마인드 → ⑤ ‘이 시간으로 확정’ 시 확정 메일(캘린더 파일 첨부) 발송</section>`;
     return;
@@ -483,7 +488,7 @@ function renderAdmin() {
     ${isTbd(p.place) ? '<p style="margin:10px 0 0;color:#b45309;font-weight:600">장소가 미정입니다. 안내 메일을 보내기 전에 확정 장소를 정해 주세요.</p>' : ''}
     <label for="fin-ls">확정 장소</label><select id="fin-ls">${PLACES.map(x => `<option${x === p.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${p.place && !PLACES.includes(p.place) ? ' selected' : ''}>직접 입력</option></select><input id="fin-l" maxlength="100" value="${esc(p.place && !PLACES.includes(p.place) ? p.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${p.place && !PLACES.includes(p.place) ? '' : 'display:none'}">
     ${A.me && A.me.zoom && A.me.zoom.connected ? `<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:12px"><input type="checkbox" id="fin-zauto" ${isZoomP(p.place) ? 'checked' : ''} style="width:20px;min-height:20px"> Zoom 회의 자동 생성 <span class="sub">(${esc(A.me.zoom.user || '팀 공용 계정')})</span></label>` : ''}
-    ${(() => { const zs = d.board.filter(r => zIn(r, finSlot.id) && (r.answers[finSlot.id] === 2 || r.answers[finSlot.id] === 1)); return zs.length ? `<p class="zinfo">💻 Zoom 참석 ${zs.length}명: ${esc(zs.map(r => r.name).join(', '))}<br><span class="sub">아래 링크가 비어 있으면 팀 Zoom 회의실 링크가 자동으로 들어가고, 이분들 메일 맨 위에 접속 버튼이 표시됩니다.</span></p>` : ''; })()}
+    ${(() => { const zs = d.board.filter(r => zIn(r, finSlot.id) && (r.answers[finSlot.id] === 2 || r.answers[finSlot.id] === 1)); return zs.length ? `<p class="zinfo">💻 Zoom 참석 ${zs.length}명: ${esc(zs.map(r => r.name).join(', '))}<br><span class="sub">${A.me && A.me.zoom && A.me.zoom.room ? '아래 링크가 비어 있으면 팀 Zoom 회의실 링크가 자동으로 들어가고, 이분들 메일 맨 위에 접속 버튼이 표시됩니다.' : '아래에 온라인 회의 링크를 꼭 넣어 주세요. 비워 두면 링크 없이 확정 메일이 나갑니다.'}</span></p>` : ''; })()}
     <label for="fin-z">온라인 회의 링크 직접 입력 <span class="sub">(선택, 자동 생성 대신 쓸 때)</span></label><input id="fin-z" maxlength="500" value="${esc(p.meetLink || '')}" placeholder="https://kaist.zoom.us/j/...">${A.me && A.me.zoom && A.me.zoom.room ? '<div class="row" style="margin-top:6px"><button type="button" class="ghost sm" data-act="zroom">팀 Zoom 회의실 링크 넣기</button><span class="sub">시간이 겹치는 회의가 없는지 확인하세요.</span></div>' : ''}
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fin-mail" checked style="width:20px;min-height:20px"> 참석자 ${inv.length}명에게 확정 메일(캘린더 파일 첨부) 발송</label>
     <div class="row" style="margin-top:10px"><button data-act="fincancel">취소</button><button class="pri" data-act="finok" ${A.busy ? 'disabled' : ''}>확정</button></div></div>` : '';
@@ -665,7 +670,8 @@ document.addEventListener('click', async ev => {
   if (a === 'close') return closeModal();
   if (BOOT.mode === 'apply') {
     if (a !== 'apply') return;
-    const v = k => ($('#ap-' + k).value || '').trim(), mode = ($('input[name="ap-mode"]:checked') || {}).value || 'hosted', f = { mode, name: v('name'), nameEn: v('nameEn'), applicant: v('applicant'), tel: v('tel'), email: v('email'), account: v('account'), replyTo: v('replyTo'), places: v('places'), purpose: v('purpose') };
+    const v = k => ($('#ap-' + k).value || '').trim(), mode = ($('input[name="ap-mode"]:checked') || {}).value || 'hosted', f = { mode, name: v('name'), nameEn: v('nameEn'), applicant: v('applicant'), tel: v('tel'), email: v('email'), account: v('account'), replyTo: v('replyTo'), places: v('places'), purpose: v('purpose'), zoomUrl: v('zoom') };
+    if (f.zoomUrl && !/^https:\/\/[\w.-]*zoom\.(us|com)\/\S+$/i.test(f.zoomUrl)) return toast('Zoom 회의실 주소는 https://…zoom.us/… 형식으로 넣어 주세요.');
     if ((mode === 'install' || f.account) && !/^[^\s@]+@kaist\.edu$/i.test(f.account)) return toast(mode === 'install' ? '설치형은 부서 구글 공용계정(@kaist.edu)이 필요합니다.' : '부서 구글 공용계정은 @kaist.edu 구글 계정이어야 합니다.');
     b.disabled = true;
     try { await api('apiDeptApply', f); $('#app').innerHTML = `<div class="card empty">신청을 받았습니다. 국제협력팀 승인 후 ${esc(f.email)}로 ${mode === 'hosted' ? '관리자 주소(바로 사용)' : '설치 안내'} 메일을 보내 드립니다.</div>`; } catch (e) { toast(errMsg(e)); b.disabled = false; }
@@ -721,6 +727,7 @@ document.addEventListener('click', async ev => {
   if (a === 'pdelok') { closeModal(); const ids = [...(A.sel || [])]; let ok = 0, bad = 0; for (const pid of ids) { toast(`삭제 중… ${ok + bad + 1}/${ids.length}`); try { await api('apiAdminDeletePoll', BOOT.key, pid); ok++; A.sel.delete(pid); } catch (e) { const m = errMsg(e); if (isAuth(m)) return authView(m); bad++; } } A.list = A.list.filter(p => !ids.includes(p.id) || A.sel.has(p.id)); cset('home', { list: A.list, me: A.me, orgs: A.orgs || null }); toast(bad ? `${ok}건 삭제, ${bad}건 실패` : `조사 ${ok}건을 삭제했습니다.`); return adminGo('list'); }
   if (a === 'opw') { const o = (A.orgs || []).find(x => x.id === id); if (!o) return; const v = prompt(`${o.name || o.email}님의 초기 비밀번호(내선번호)를 넣으세요. 기존 비밀번호와 로그인은 모두 해제되고, 첫 로그인 때 새 비밀번호로 바꾸게 됩니다.`); if (!v) return; try { await act('apiAdminOrgSetPw', '비밀번호 설정', id, v.trim()); toast('초기 비밀번호를 설정했습니다.'); } catch (e) { return; } return adminGo('list'); }
   if (a === 'zon') { try { location.href = await api('apiAdminZoomStart', BOOT.key); } catch (e) { toast(errMsg(e)); } return; }
+  if (a === 'dzsave' || a === 'dzdel') { const u = a === 'dzdel' ? '' : ($('#dzurl').value || '').trim(); if (a === 'dzsave' && !u) return toast('Zoom 회의실 링크를 넣어 주세요.'); if (u && !/^https:\/\/[\w.-]*zoom\.(us|com)\/\S+$/i.test(u)) return toast('https://…zoom.us/… 형식의 링크를 넣어 주세요.'); b.disabled = true; try { await api('apiDeptSetZoom', BOOT.key, u); A.me = null; toast(u ? '부서 Zoom 회의실을 저장했습니다.' : '부서 Zoom 회의실을 지웠습니다.'); } catch (e) { b.disabled = false; return toast(errMsg(e)); } return adminGo('list'); }
   if (a === 'zoff') { if (!confirm('Zoom 연결을 해제할까요? 이미 만든 회의는 그대로 남습니다.')) return; try { await api('apiAdminZoomOff', BOOT.key); A.me = null; } catch (e) { return toast(errMsg(e)); } return adminGo('list'); }
   if (a === 'oadd') { const v = ($('#orgq').value || '').trim(), m = v.match(/[^\s<>,;]+@[^\s<>,;]+/); if (!m) return toast('이름과 이메일을 넣어 주세요.'); const nm = v.replace(m[0], '').replace(/[<>,;]/g, ' ').trim(); try { await act('apiAdminOrgAdd', '추가', nm, m[0]); toast(`${nm || m[0]}님을 주최자로 추가했습니다. ‘주소 메일 발송’으로 안내하세요.`); } catch (e) { return; } return adminGo('list'); }
   if (a === 'omail') { const o = (A.orgs || []).find(x => x.id === id); return o && modal(`<h2>주소 메일 발송</h2><p>${esc(o.name || o.email)}님(${esc(o.email)})에게 주최자 주소와 Claude 커넥터 주소를 ${DEPT_ ? '부서 공용 계정' : 'irt@kaist.edu'}에서 보냅니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="omailok" data-id="${esc(o.id)}">보내기</button></div>`); }
@@ -819,12 +826,14 @@ const TOURS = {
     ['#ap-email', '신청자 메일', '승인되면 이 주소로 <b>관리자 주소</b>가 옵니다. 꼭 확인할 수 있는 메일을 적어 주세요.', '여기에 입력'],
     ['.ap-opt', '운영 방식', '<b>간편형</b>을 그대로 두면 설치 없이 승인 즉시 사용합니다. 설치형은 부서 계정에 직접 설치할 때만 고릅니다.', '그대로 두기'],
     ['#ap-places', '자주 쓰는 회의실', '선택 항목입니다. 한 줄에 하나씩 적으면 조사 만들 때 장소 목록에 나옵니다.', '선택 입력'],
+    ['#ap-zoom', '부서 Zoom 회의실', '선택 항목입니다. 부서 공용 Zoom 개인 회의실 링크를 넣으면 회의 확정 때 버튼 하나로 넣을 수 있습니다. 나중에 관리자 화면에서도 바꿀 수 있습니다.', '선택 입력'],
     ['[data-act=apply]', '신청', '다 적었으면 누릅니다. 승인(영업일 1일 이내) 후 메일이 갑니다.', '눌러서 신청']
   ],
   super: [
     ['[data-act=new]', '새 일정 조사', '회의 일정 조사를 만드는 버튼입니다. 처음이면 본인만 참석자로 넣고 시험해 보세요.', '나중에 누르기'],
     ['.ac .acq', '주최자 추가 ①', '부서 직원 이름 앞글자를 적으면 KAIST 주소록에서 찾아 줍니다.', '이름 입력'],
     ['[data-act=oadd]', '주최자 추가 ②', '찾은 사람을 주최자로 추가합니다. 추가한 뒤 표에서 <b>[주소 메일 발송]</b>을 누르면 그분께 전용 주소가 갑니다.', '추가 후 메일 발송'],
+    ['#dzurl', '부서 Zoom 회의실', '부서 공용 Zoom 개인 회의실 링크를 여기에 저장해 두면, 회의 확정 때 버튼 하나로 링크를 넣을 수 있습니다. 찾는 법은 바로 위 <b>[링크 찾는 법]</b>.', '선택'],
     ['.tfab', '사용법 다시 보기', '이 안내는 언제든 이 버튼으로 다시 볼 수 있습니다.', '']
   ],
   org: [
