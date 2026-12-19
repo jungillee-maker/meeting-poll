@@ -114,7 +114,10 @@ body.big{zoom:1.15}
 .final.off{background:var(--line);color:var(--mute)}
 .scroll{overflow-x:auto}
 .zm{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:-2px}.zm .seg2 button{min-height:32px}.zm .seg2 button:disabled{opacity:1}.zc{font-size:12px;margin-left:2px}.zhint{margin:10px 0 0;font-size:13px}.gcol.past{cursor:not-allowed}
-.files{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0}.files .chip{font-weight:500}.files .chip button.fn{border:0;background:none;min-height:0;padding:0;font:inherit;color:var(--blue);text-decoration:underline;cursor:pointer}.chip.up{background:#fff4e5;color:#8a5300}.nofile{color:var(--mute);font-size:13px}.fsel{display:block;margin-top:6px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}.fbtn{position:relative;overflow:hidden;cursor:pointer}.fbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.files{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0}.files .chip{font-weight:500}.files .chip button.fn{border:0;background:none;min-height:0;padding:0;font:inherit;color:var(--blue);text-decoration:underline;cursor:pointer}.chip.up{background:#fff4e5;color:#8a5300}.nofile{color:var(--mute);font-size:13px}.fsel{display:block;margin-top:6px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}.hint{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:2px}
+.guide{margin:0 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px}.guide summary{cursor:pointer;font-weight:700;padding:12px 0}.guide ol{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.7}
+.mprev{margin-top:18px;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}.mprev .mh{background:var(--bg);padding:8px 12px;color:var(--mute);font-size:12px}.mprev .mh b{color:var(--ink)}.mprev .mb{padding:14px 16px}.mprev h4{margin:0 0 8px;font-size:17px}.mprev p{margin:0 0 6px}.mprev .ph{color:var(--mute);font-style:italic}.mprev .mbtn{display:inline-block;background:var(--blue);color:#fff;border-radius:8px;padding:7px 14px;font-weight:700;margin-top:8px}.mprev .tagn{display:inline-block;background:#ffe9e3;color:#c2410c;border-radius:6px;font-size:11px;font-weight:700;padding:0 6px;margin-left:6px;font-style:normal}
+.fbtn{position:relative;overflow:hidden;cursor:pointer}.fbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .zchk{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}.zchk input{width:20px;min-height:20px;margin-top:2px;flex:none;accent-color:var(--blue)}.zchk span{display:flex;flex-direction:column;gap:2px}.zchk small{color:var(--mute);font-size:13px;font-weight:400}
 .ztag{display:inline-block;font-size:11.5px;font-weight:700;color:var(--blue);background:var(--blue2);border-radius:6px;padding:1px 6px;vertical-align:1px}.zinfo{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--blue2);font-size:14px}
 .mg .mg-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--blue);color:#fff;border-radius:14px;padding:20px 22px}.mg .mg-hero>div{flex:1;min-width:260px}.mg-k{font-size:12.5px;font-weight:700;opacity:.85}.mg .mg-hero h2{margin:4px 0 6px;color:#fff;font-size:21px}.mg .mg-hero p{margin:0;font-size:14px;line-height:1.6;opacity:.95}
@@ -219,6 +222,22 @@ async function upFiles(pid, list) {
   return out;
 }
 function ffHtml() { const l = A.draft.files || []; return (l.length ? l.map((f, i) => `<span class="chip">📎 ${esc(f.name)} <span class="sub">${esc(fSize(f.size))}</span><button type="button" data-act="ffrm" data-id="${i}" aria-label="빼기">✕</button></span>`).join('') + `<span class="sub" style="font-size:12px">${l.length}개 선택됨 · 저장하면 올라갑니다</span>` : '<span class="nofile">선택한 파일 없음</span>') + `<label class="ghost sm fbtn" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;padding:4px 12px;font-size:13px;font-weight:600">+ 파일 선택<input type="file" id="f-f" multiple></label>`; }
+/** 만들기 화면: 참석자에게 가는 초대 메일 모양을 입력값으로 바로 보여 줌 */
+function mailPrev() {
+  const v = id => { const e = $(id); return e ? e.value.trim() : ''; }, g = A.draft || {};
+  const t = v('#f-t') || g.title || '', pu = v('#f-p') || g.purpose || '', de = v('#f-d') || g.desc || '', pl = ($('#f-ls') ? placeVal() : g.place) || '', dl = v('#f-e') || g.deadline || '', fl = g.files || [];
+  const ph = (x, w) => x ? esc(x) : `<span class="ph">(${w})</span>`;
+  return `<div class="mh">참석자에게 가는 메일 미리보기 · 제목줄: <b>[일정 조사 · Scheduling] ${ph(t, '회의 제목')}</b></div><div class="mb">
+    <h4>${ph(t, '회의 제목')}<span class="tagn">제목</span></h4>
+    <p>○○○님, 아래 회의의 일정을 정하고자 합니다. 후보 일정은 아래 버튼을 눌러 확인하시고 가능한 시간을 표시해 주십시오.</p>
+    <p><b>회의 목적 · Purpose</b>　${ph(pu, '회의 목적')}<span class="tagn">목적</span></p>
+    <p style="white-space:pre-wrap">${ph(de, '설명')}<span class="tagn">설명</span></p>
+    <p><b>장소 · Venue</b>　${ph(pl, '장소')}</p>
+    ${dl ? `<p style="color:var(--blue)"><b>응답 마감 · Reply by</b>　${esc(fFull(dl))}까지</p>` : '<p class="ph">(응답 마감일을 넣으면 여기에 강조 표시)</p>'}
+    ${fl.length ? `<p><b>첨부</b>　${esc(fl.map(f => f.name).join(', '))}</p>` : ''}
+    <span class="mbtn">응답하기 · Respond</span>
+    <p class="sub" style="margin-top:8px">후보 시간 목록은 메일에 넣지 않고, 버튼을 누르면 열리는 응답 화면에서 보여 줍니다.</p></div>`;
+}
 /* ── 공통: 집계 화면 ── */
 const zIn = (r, id) => Array.isArray(r.zoom) ? r.zoom.includes(id) : !!r.zoom;
 const zMap = r => { const o = {}; if (r && Array.isArray(r.zoom)) r.zoom.forEach(i => { o[i] = 1; }); return o; };
@@ -373,11 +392,17 @@ function renderAdmin() {
     const g = A.draft;
     const chips = g.slots.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map((s, i) => `<span class="chip">${esc(fD(s.date))} ${esc(s.start)}–${esc(s.end)}<button data-act="rmslot" data-id="${esc(s.k)}" aria-label="삭제">✕</button></span>`).join('');
     app.innerHTML = `<form class="card" id="nf"><h2>회의 정보</h2>
-      <label for="f-t">회의 제목 *</label><input id="f-t" maxlength="100" value="${esc(g.title || '')}" placeholder="예: 2027년 해외 협정교 갱신 검토 회의">
-      <label for="f-p">회의 목적</label><input id="f-p" maxlength="200" value="${esc(g.purpose || '')}" placeholder="예: 갱신 대상 확정 및 추진 일정 협의">
-      <label for="f-d">설명</label><textarea id="f-d" maxlength="2000" placeholder="안건, 준비 사항 등">${esc(g.desc || '')}</textarea>
-      <div class="g2"><div><label for="f-ls">장소 / 방식</label><select id="f-ls">${PLACES.map(x => `<option${x === g.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${(g.pc || (g.place && !PLACES.includes(g.place))) ? ' selected' : ''}>직접 입력</option></select><input id="f-l" maxlength="100" value="${esc((g.pc || (g.place && !PLACES.includes(g.place))) ? g.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${(g.pc || (g.place && !PLACES.includes(g.place))) ? '' : 'display:none'}"></div>
-      <div><label for="f-e">응답 마감일 <span class="sub">(지나면 자동 마감)</span></label><input id="f-e" type="date" min="${esc(today())}" value="${esc(g.deadline || '')}"></div></div>
+      <details class="guide"${(A.list || []).length > 2 ? '' : ' open'}><summary>📘 처음이세요? 4단계면 됩니다</summary><ol>
+        <li><b>회의 정보</b>: 제목·목적·설명·장소·응답 마감일을 적습니다. 아래 <b>‘참석자에게 가는 메일 미리보기’</b>에서 어디에 들어가는지 바로 보입니다.</li>
+        <li><b>후보 시간</b>: 달력에서 원하는 칸을 끌거나 눌러 후보 시간을 넣습니다. 지난 날짜는 고를 수 없습니다.</li>
+        <li><b>참석자</b>: 이름 앞글자로 찾아 넣거나 ‘이름 이메일’을 한 줄에 한 명씩 붙여 넣습니다. 첨부파일이 있으면 맨 아래에서 고릅니다.</li>
+        <li><b>저장</b> 후 다음 화면에서 <b>‘내게 시험 발송’</b>으로 메일을 먼저 확인하고 <b>‘초대 메일 발송’</b>을 누릅니다.</li></ol></details>
+      <label for="f-t">회의 제목 *<span class="hint">메일 제목줄과 메일 맨 위 큰 제목, 응답 화면 맨 위 제목으로 나갑니다.</span></label><input id="f-t" maxlength="100" value="${esc(g.title || '')}" placeholder="예: 2027년 해외 협정교 갱신 검토 회의">
+      <label for="f-p">회의 목적 <span class="sub">(선택)</span><span class="hint">메일의 ‘회의 목적 · Purpose’ 줄과 응답 화면 제목 아래 한 줄로 나갑니다. 한 문장이면 충분합니다.</span></label><input id="f-p" maxlength="200" value="${esc(g.purpose || '')}" placeholder="예: 갱신 대상 확정 및 추진 일정 협의">
+      <label for="f-d">설명 <span class="sub">(선택)</span><span class="hint">메일의 목적 줄 바로 아래 본문과 응답 화면 안내 칸에 그대로(줄바꿈 포함) 나갑니다. 안건·준비 사항·유의 사항을 적으세요.</span></label><textarea id="f-d" maxlength="2000" placeholder="안건, 준비 사항 등">${esc(g.desc || '')}</textarea>
+      <div class="g2"><div><label for="f-ls">장소 / 방식<span class="hint">메일의 ‘장소 · Venue’ 줄로 나갑니다.</span></label><select id="f-ls">${PLACES.map(x => `<option${x === g.place ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__custom"${(g.pc || (g.place && !PLACES.includes(g.place))) ? ' selected' : ''}>직접 입력</option></select><input id="f-l" maxlength="100" value="${esc((g.pc || (g.place && !PLACES.includes(g.place))) ? g.place : '')}" placeholder="예: Zoom / 외부 장소" style="margin-top:8px;${(g.pc || (g.place && !PLACES.includes(g.place))) ? '' : 'display:none'}"></div>
+      <div><label for="f-e">응답 마감일 <span class="sub">(지나면 자동 마감)</span><span class="hint">메일에 파란 글씨로 강조됩니다.</span></label><input id="f-e" type="date" min="${esc(today())}" value="${esc(g.deadline || '')}"></div></div>
+      <div class="mprev" id="mprev">${mailPrev()}</div>
       <label for="f-v">응답 공개 범위</label><select id="f-v">${VIS.map(([k, l]) => `<option value="${k}"${(g.vis || 'all') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
       <h2 style="margin-top:26px">후보 시간</h2>
       <p class="sub" style="margin:0 0 8px">달력에서 끌어서 시간을 정하거나, 칸을 눌러 아래 회의 길이만큼 바로 넣으세요. 블록은 끌어서 옮기고 아래 끝을 끌어 늘일 수 있습니다.</p>
@@ -695,9 +720,10 @@ document.addEventListener('click', async ev => {
 document.addEventListener('submit', e => e.preventDefault());
 document.addEventListener('change', async e => { if (e.target.id !== 'p-vis' || !A.d) return; try { await api('apiAdminSetVis', BOOT.key, A.pid, e.target.value); A.d.poll.vis = e.target.value; toast('응답 공개 범위를 바꿨습니다.'); } catch (err) { toast(errMsg(err)); } });
 document.addEventListener('change', async e => {
-  if (e.target.id === 'f-f') { const add = [...e.target.files].filter(f => { if (f.size > 10 * 1048576) { toast(`${f.name}: 파일 1개는 10MB까지입니다.`); return false; } return true; }); A.draft.files = (A.draft.files || []).concat(add); const l = $('#f-fl'); if (l) l.innerHTML = ffHtml(); if (add.length) toast(`첨부파일 ${add.length}개를 골랐습니다.`); return; }
+  if (e.target.id === 'f-ls' || e.target.id === 'f-e') { setTimeout(() => { const m = $('#mprev'); if (m) m.innerHTML = mailPrev(); }, 0); }
+  if (e.target.id === 'f-f') { const add = [...e.target.files].filter(f => { if (f.size > 10 * 1048576) { toast(`${f.name}: 파일 1개는 10MB까지입니다.`); return false; } return true; }); A.draft.files = (A.draft.files || []).concat(add); const l = $('#f-fl'); if (l) l.innerHTML = ffHtml(); { const m = $('#mprev'); if (m) m.innerHTML = mailPrev(); } if (add.length) toast(`첨부파일 ${add.length}개를 골랐습니다.`); return; }
   if (e.target.id === 'fup' && e.target.files.length && A.d) { const pid = A.pid, l = [...e.target.files]; e.target.value = ''; A.upl = l.map(f => f.name); renderAdmin(); const r = await upFiles(pid, l); A.upl = []; if (r && A.d && A.pid === pid) A.d.poll.files = r; if (A.view === 'poll') renderAdmin(); return; } if (e.target.id === 'f-ls' || e.target.id === 'fin-ls') { const i = $(e.target.id === 'f-ls' ? '#f-l' : '#fin-l'), c = e.target.value === '__custom'; if (e.target.id === 'fin-ls' && $('#fin-zauto')) $('#fin-zauto').checked = isZoomP(e.target.value); i.style.display = c ? '' : 'none'; if (c) i.focus(); } });
-document.addEventListener('input', e => { if (e.target.id === 'note') { R.note = e.target.value; R.dirty = true; } if (e.target.id === 'addinv') A.addinv = e.target.value; if (e.target.classList.contains('acq')) acInput(e.target); });
+document.addEventListener('input', e => { if (['f-t', 'f-p', 'f-d', 'f-l', 'f-e'].includes(e.target.id)) { const m = $('#mprev'); if (m) m.innerHTML = mailPrev(); } if (e.target.id === 'note') { R.note = e.target.value; R.dirty = true; } if (e.target.id === 'addinv') A.addinv = e.target.value; if (e.target.classList.contains('acq')) acInput(e.target); });
 document.addEventListener('keydown', e => { if (e.target.classList && e.target.classList.contains('acq')) acKey(e); });
 document.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('acq')) setTimeout(() => { const l = e.target.parentNode.querySelector('.acl'); if (l && !l.contains(document.activeElement)) l.hidden = true; }, 150); });
 document.addEventListener('toggle', e => { if (e.target.id === 'invd') A.invOpen = e.target.open; }, true);
