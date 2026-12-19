@@ -184,8 +184,8 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const DEPT_ = typeof DEPT !== 'undefined' ? DEPT : '';
 let APPNAME = '국제협력처 일정조사 앱';
 function brand(o) { if (!o) return; if (o.app) APPNAME = o.app; if (o.places && o.places.length) PLACES = o.places; const e = document.getElementById('org'); if (e && o.ko) e.textContent = o.ko; document.title = APPNAME; }
-window.deptName = n => { const e = document.getElementById('org'); if (e && n && e.textContent === 'KAIST 국제협력처') e.textContent = n; if (n && APPNAME === '국제협력처 일정조사 앱') { APPNAME = n + ' 일정조사 앱'; document.title = APPNAME; } };
-if (DEPT_) { try { const n = localStorage.getItem('mp-dn-' + DEPT_); if (n) setTimeout(() => window.deptName(n), 0); } catch (e) {} }
+window.deptName = n => { const e = document.getElementById('org'); if (e && n && (e.textContent === 'KAIST 국제협력처' || !e.textContent)) e.textContent = n; if (n && (APPNAME === '국제협력처 일정조사 앱' || APPNAME === '일정조사 앱')) { const t = document.getElementById('ttl'), old = APPNAME; APPNAME = n + ' 일정조사 앱'; document.title = APPNAME; if (t && t.textContent === old) t.textContent = APPNAME; } };
+if (DEPT_) { try { APPNAME = '일정조사 앱'; document.title = APPNAME; const t = document.getElementById('ttl'), o = document.getElementById('org'); if (t && t.textContent === '국제협력처 일정조사 앱') t.textContent = APPNAME; if (o && o.textContent === 'KAIST 국제협력처') o.textContent = ''; const n = localStorage.getItem('mp-dn-' + DEPT_); if (n) window.deptName(n); } catch (e) {} }
 const BKK = 'mp-' + 'bk' + (DEPT_ ? '-' + DEPT_ : '');
 const api = async (fn, ...a) => rpc(await execUrl(), fn, a);
 const errMsg = e => String((e && e.message) || e || '').replace(/^Error:\s*/, '');
