@@ -519,6 +519,7 @@ function renderAdmin() {
 const G = { wk: '', len: 30, wkend: false, sel: '', drag: null, H: 22, S: 8 * 60, E: 20 * 60, STEP: 30 };
 const addD = (d, n) => { const p = pd(d); const t = new Date(p.y, p.m - 1, p.d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 const monday = d => addD(d, -((pd(d).w + 6) % 7));
+const curWeek = () => { const t = today(), w = pd(t).w; return addD(monday(t), w === 0 || w === 6 ? 7 : 0); };   // 토·일이면 다음 주
 const m2t = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const t2m = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
 function overlaps(date, s, e, skip) { return A.draft.slots.some(x => x.k !== skip && x.date === date && t2m(x.start) < e && s < t2m(x.end)); }
@@ -529,7 +530,7 @@ function tryAdd(date, st, en) { const s = t2m(st), e = t2m(en); if (isPast(date,
 function chipsHtml() { return A.draft.slots.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map(s => `<span class="chip">${esc(fD(s.date))} ${esc(s.start)}–${esc(s.end)}<button type="button" data-act="rmslot" data-id="${esc(s.k)}" aria-label="삭제">✕</button></span>`).join('') || '<span class="sub">아직 추가한 후보 시간이 없습니다.</span>'; }
 function renderGrid() {
   const w = $('#gwrap'); if (!w) return;
-  if (!G.wk) G.wk = monday(A.draft.slots.length ? A.draft.slots.map(s => s.date).sort()[0] : today());
+  if (!G.wk) G.wk = (A.draft.slots.length ? monday(A.draft.slots.map(s => s.date).sort()[0]) : curWeek());
   const nd = G.wkend ? 7 : 5, days = Array.from({ length: nd }, (_, i) => addD(G.wk, i)), td = today();
   const rows = (G.E - G.S) / G.STEP, hgt = rows * G.H;
   const blk = (s, ghost) => { const top = (t2m(s.start) - G.S) / G.STEP * G.H, h = (t2m(s.end) - t2m(s.start)) / G.STEP * G.H;
@@ -747,7 +748,7 @@ document.addEventListener('click', async ev => {
   }
   if (a === 'rmslot') { A.draft.slots = A.draft.slots.filter(s => s.k !== id); if (G.sel === id) G.sel = ''; return renderGrid(); }
   if (a === 'gprev' || a === 'gnext') { G.wk = addD(G.wk, a === 'gprev' ? -7 : 7); return renderGrid(); }
-  if (a === 'gtoday') { G.wk = monday(today()); return renderGrid(); }
+  if (a === 'gtoday') { G.wk = curWeek(); return renderGrid(); }
   if (a === 'glen') { G.len = +b.dataset.v; return renderGrid(); }
   if (a === 'gwkend') { G.wkend = !G.wkend; return renderGrid(); }
   if (a === 'gx') { A.draft.slots = A.draft.slots.filter(s => s.k !== id); G.sel = ''; return renderGrid(); }
