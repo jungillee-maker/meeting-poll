@@ -156,7 +156,7 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 @media(max-width:900px){.btnhelp{grid-template-columns:max-content minmax(0,1fr)}}
 @media(max-width:760px){table.otab thead{display:none}table.otab,table.otab tbody,table.otab tr,table.otab td{display:block;width:auto}table.otab tr{padding:12px 0;border-bottom:1px solid var(--line)}table.otab td{border:0;padding:2px 0}table.otab td:nth-child(2){color:var(--mute);font-size:14px;word-break:break-all}table.otab td:nth-child(3){display:none}body.adm td.obtn .row2{justify-content:flex-start;margin-top:8px}.btnhelp{grid-template-columns:minmax(0,1fr);gap:0}.btnhelp dd{margin:0 0 6px}}
 @media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}.slotadd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slotadd .d,.slotadd button{grid-column:1/-1}.rs{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;min-width:0}.pitem{grid-template-columns:auto minmax(0,1fr)}.pitem .tag{grid-column:2;justify-self:start}}
-.ap-opt{display:block;font-weight:400;margin:6px 0;cursor:pointer}.ap-opt .hint{display:block;margin:2px 0 0 22px}
+.ap-opt{display:block;font-weight:400;margin:6px 0;cursor:pointer}.ap-opt input{width:auto;display:inline-block;margin:0 6px 0 0;vertical-align:middle;padding:0;min-height:0}.ap-opt .hint{display:block;margin:2px 0 0 22px}
 </style>
 </head>
 <body>
@@ -404,7 +404,7 @@ function deptHtml() {
 const DACT = { approve: ['승인', '간편형은 부서 앱이 바로 만들어지고 관리자 주소가 신청자에게 메일로 갑니다(30초쯤 걸림). 설치형은 설치 안내 메일이 갑니다.'], resend: ['다시 보내기', '간편형은 부서 앱 만들기를 다시 시도하고, 설치형은 같은 설치 토큰으로 안내 메일을 다시 보냅니다.'], stop: ['사용 중지', '이 부서 화면이 열리지 않고, 부서 앱도 다음 보고 때 멈춥니다. 부서 자료는 부서 드라이브에 그대로 남습니다.'], resume: ['재개', '다시 사용할 수 있게 합니다.'], reject: ['반려', '신청을 반려합니다(메일은 가지 않음).'], delete: ['삭제', '목록에서 지우고 설치 토큰을 없앱니다. 설치된 부서 앱은 더 이상 열리지 않습니다.'] };
 /* ── 부서 사용 신청 화면(?apply=1) ── */
 function renderApply() {
-  head('일정조사 앱 사용 신청', '부서 공용 구글 계정으로 설치하면 부서 전용 일정조사 앱이 만들어집니다.');
+  head('일정조사 앱 사용 신청', '신청서만 내면 승인 후 부서 전용 일정조사 앱이 바로 만들어집니다.');
   const f = (id, l, h, ph) => `<label for="${id}">${l}${h ? `<span class="hint">${h}</span>` : ''}</label><input id="${id}" placeholder="${ph || ''}">`;
   $('#app').innerHTML = `<section class="card"><h2>신청서</h2>
     <div class="g2"><div>${f('ap-name', '부서명(국문)', '', '예: KAIST 학생정책처')}</div><div>${f('ap-nameEn', '부서명(영문)', '선택', 'Office of ..., KAIST')}</div></div>
