@@ -167,13 +167,26 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 <main class="main" id="app"><div class="card empty">불러오는 중…</div></main>
 <div class="modal" id="modal"><div class="card" id="mbody"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script>const EXEC = 'https://script.google.com/macros/s/AKfycbxXGKH3Z24HrE0aZVwoTejfpbPTVVcujnKBg3_-Wg4R_qNCVfvxf_A5fpRyw4qNjTjwgw/exec';
-const BOOT = (() => { const q = new URLSearchParams(location.search); const t = (q.get('t') || '').slice(0, 64), k = q.get('admin') || ''; return q.get('zoomcb') ? { mode: 'zoomcb', code: q.get('code') || '', state: q.get('state') || '' } : t ? { mode: 'respond', token: t } : k ? { mode: 'admin', key: k } : { mode: 'invalid' }; })();</script>
+<script>const CENTRAL = 'https://script.google.com/macros/s/AKfycbxXGKH3Z24HrE0aZVwoTejfpbPTVVcujnKBg3_-Wg4R_qNCVfvxf_A5fpRyw4qNjTjwgw/exec';
+let EXEC = CENTRAL;
+const DEPT = (new URLSearchParams(location.search).get('d') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20).toLowerCase();
+async function rpc(url, fn, a) { let r; try { const res = await fetch(url, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }) }); r = await res.json(); } catch (e) { throw new Error('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); } if (r.err) throw new Error(r.err); return r.ok; }
+let EXEC_P = null;
+function execUrl() { if (!DEPT) return Promise.resolve(EXEC); if (EXEC_P) return EXEC_P; const ck = 'mp-dx-' + DEPT; let c = null; try { c = localStorage.getItem(ck); } catch (e) {}
+  const fresh = rpc(CENTRAL, 'apiDeptResolve', [DEPT]).then(x => { const u = typeof x === 'string' ? x : x.url; try { localStorage.setItem(ck, u); if (x.name) localStorage.setItem('mp-dn-' + DEPT, x.name); } catch (e) {} EXEC = u; if (x.name && window.deptName) window.deptName(x.name); return u; }, e => { try { localStorage.removeItem(ck); } catch (x) {} throw e; });
+  if (c) { EXEC = c; fresh.catch(() => {}); EXEC_P = Promise.resolve(c); } else EXEC_P = fresh; return EXEC_P; }
+const BOOT = (() => { const q = new URLSearchParams(location.search); const t = (q.get('t') || '').slice(0, 64), k = q.get('admin') || ''; return q.get('zoomcb') ? { mode: 'zoomcb', code: q.get('code') || '', state: q.get('state') || '' } : t ? { mode: 'respond', token: t } : k ? { mode: 'admin', key: k } : q.get('apply') ? { mode: 'apply' } : { mode: 'invalid' }; })();</script>
 <script>
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const api = async (fn, ...a) => { let r; try { const res = await fetch(EXEC, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: a }) }); r = await res.json(); } catch (e) { throw new Error('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); } if (r.err) throw new Error(r.err); return r.ok; };
+const DEPT_ = typeof DEPT !== 'undefined' ? DEPT : '';
+let APPNAME = '국제협력처 일정조사 앱';
+function brand(o) { if (!o) return; if (o.app) APPNAME = o.app; if (o.places && o.places.length) PLACES = o.places; const e = document.getElementById('org'); if (e && o.ko) e.textContent = o.ko; document.title = APPNAME; }
+window.deptName = n => { const e = document.getElementById('org'); if (e && n && e.textContent === 'KAIST 국제협력처') e.textContent = n; if (n && APPNAME === '국제협력처 일정조사 앱') { APPNAME = n + ' 일정조사 앱'; document.title = APPNAME; } };
+if (DEPT_) { try { const n = localStorage.getItem('mp-dn-' + DEPT_); if (n) setTimeout(() => window.deptName(n), 0); } catch (e) {} }
+const BKK = 'mp-' + 'bk' + (DEPT_ ? '-' + DEPT_ : '');
+const api = async (fn, ...a) => rpc(await execUrl(), fn, a);
 const errMsg = e => String((e && e.message) || e || '').replace(/^Error:\s*/, '');
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); };
 const DK = '일월화수목금토', DE = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], ME = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -305,6 +318,7 @@ async function loadRespond(first) {
     const d = await api('apiRespondGet', BOOT.token);
     R.d = d;
     if (first || !R.dirty) { R.sel = d.me ? { ...d.me.answers } : {}; R.note = d.me ? d.me.comment || '' : ''; R.zoom = zMap(d.me); if (first && d.me && d.me.lang) R.L = d.me.lang; }
+    if (d.org && d.org.app) { APPNAME = d.org.app; document.title = APPNAME; }
     $('#org').textContent = R.L === 'en' ? d.org.en : d.org.ko;
     if (first || !document.activeElement || document.activeElement.id !== 'note') renderRespond();
   } catch (e) {
@@ -319,14 +333,14 @@ const st = i => i.respondedAt ? '<span class="st r">응답 완료</span>' : i.in
 const CK = k => 'mp-c-' + String(BOOT.raw || BOOT.key).slice(0, 10) + '-' + k;
 function cget(k) { try { const c = JSON.parse(localStorage.getItem(CK(k)) || 'null'); return c && Date.now() - c.t < 7 * 864e5 ? c.v : null; } catch (e) { return null; } }
 function cset(k, v) { try { localStorage.setItem(CK(k), JSON.stringify({ t: Date.now(), v })); } catch (e) {} }
-function cclear() { try { Object.keys(localStorage).filter(k => k.startsWith('mp-c-') || k === 'mp-bk').forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('mp-bk'); } catch (e) {} BK.rows = null; BK.p = null; }
+function cclear() { try { Object.keys(localStorage).filter(k => k.startsWith('mp-c-') || k === BKK).forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem(BKK); } catch (e) {} BK.rows = null; BK.p = null; }
 function busyTyping() { const ae = document.activeElement; return ae && ae.closest && ae.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName); }
-function headMe() { if (A.me && A.me.super) { $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } if (A.me && !A.me.super) { head('국제협력처 일정조사 앱', `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
+function headMe() { if (A.me && A.me.org) brand(A.me.org); if (A.me && A.me.super) { $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } if (A.me && !A.me.super) { head(APPNAME, `${A.me.name || A.me.email} 님의 일정 조사`); $('#topx').innerHTML = '<button class="lang" data-act="logout">로그아웃</button>'; } }
 async function adminGo(view, pid) {
   A.view = view; A.pid = pid || ''; A.fin = '';
   $('#topx').innerHTML = view !== 'list' ? '<button class="lang" data-act="list">← 목록</button>' : '';
   if (view === 'list') {
-    head('국제협력처 일정조사 앱', '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.');
+    head(APPNAME, '후보 시간을 올리고 초대 메일을 보내면, 응답이 실시간으로 모입니다.');
     const c = cget('home'); if (c) { A.list = c.list; A.me = c.me; A.orgs = c.orgs; headMe(); renderAdmin(); } else $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>';
     try { try { const h = await api('apiAdminHome', BOOT.key); A.list = h.list; A.me = h.me; if (h.orgs) A.orgs = h.orgs; } catch (e) { if (errMsg(e) !== '잘못된 요청입니다.') throw e; A.list = await api('apiAdminList', BOOT.key); if (!A.me) A.me = await api('apiAdminMe', BOOT.key); if (A.me.super) A.orgs = await api('apiAdminOrgList', BOOT.key); } }
     catch (e) { if (c && !isAuth(errMsg(e))) return toast('최신 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return fail(e); }
@@ -368,6 +382,38 @@ function mcpGuide() {
   <div class="mg-warn"><b>⚠️ 꼭 기억하세요</b><ul><li><b>메일은 승인해야만 나갑니다.</b> “보내줘” 전에 받는 사람 명단을 꼭 확인하세요.</li><li><b>커넥터 주소는 비밀번호와 같습니다.</b> 다른 사람과 나누지 말고, 유출이 의심되면 팀장에게 재발급을 요청하세요.</li><li><b>이름 확인은 한 번 더.</b> 동명이인이 있을 수 있으니 참석자 이메일을 확인하세요.</li><li>조사 수정·삭제·대리 입력은 이 화면이 편합니다. 시간은 모두 한국 시간입니다.</li></ul></div>
   </details></section>`;
 }
+const DP = { list: null, busy: false };
+function deptLoad(force) { if (DP.busy || (DP.list && !force)) return; DP.busy = true; api('apiDeptList', BOOT.key).then(l => { DP.list = l || []; }).catch(e => { DP.list = DP.list || []; DP.err = errMsg(e); }).finally(() => { DP.busy = false; const e = $('#depts'); if (e) e.innerHTML = deptHtml(); }); }
+function deptHtml() {
+  if (!DP.list) { deptLoad(); return '<h2 style="margin:0">부서 관리</h2><p class="sub">불러오는 중…</p>'; }
+  const st = { pending: 'tag', approved: 'tag', active: 'tag ok', stopped: 'tag off', rejected: 'tag off' };
+  const act = (d, k, t) => `<button class="ghost sm" data-act="dept" data-id="${esc(d.code)}" data-k="${k}">${t}</button>`;
+  const rows = DP.list.map(d => { const s = d.stats || {}, rate = s.invited ? Math.round(s.responded / s.invited * 100) + '%' : '—';
+    const btn = d.status === 'pending' ? act(d, 'approve', '승인') + act(d, 'reject', '반려') : d.status === 'approved' ? act(d, 'resend', '설치 안내 재발송') + act(d, 'stop', '중지') : d.status === 'active' ? act(d, 'stop', '중지') : d.status === 'stopped' ? act(d, 'resume', '재개') : act(d, 'approve', '승인');
+    return `<tr><td><b>${esc(d.name)}</b><div class="sub">${esc(d.code)} · ${esc(d.applicant)} ${esc(d.email)}${d.tel ? ' · ' + esc(d.tel) : ''}</div><div class="sub">공용계정 ${esc(d.account)}${d.purpose ? ' · ' + esc(d.purpose) : ''}</div></td>
+      <td><span class="${st[d.status] || 'tag'}">${esc(d.statusKo)}</span>${d.version ? `<div class="sub">v${esc(d.version)}</div>` : ''}</td>
+      <td>${d.stats ? `조사 ${s.polls}건(30일 ${s.polls30}) · 확정 ${s.finalized}<div class="sub">초대 ${s.invited}명 · 응답률 ${rate} · 주최자 ${s.organizers}명</div><div class="sub">마지막 사용 ${esc(String(s.last || '—').slice(0, 10))} · 보고 ${esc(String(d.reportAt || '').slice(5, 16))}</div>` : `<span class="sub">${d.installedAt ? '보고 대기' : d.approvedAt ? '설치 전' : '신청 ' + esc(String(d.appliedAt).slice(0, 10))}</span>`}</td>
+      <td style="white-space:nowrap">${btn}${act(d, 'delete', '삭제')}</td></tr>`; }).join('');
+  const tot = DP.list.filter(d => d.status === 'active').length;
+  return `<div class="row"><h2 style="margin:0">부서 관리</h2><span class="sp"></span><span class="sub">사용 중 ${tot}개 부서 · 통계는 부서 앱이 하루 1회 숫자만 보냄(조사 내용·참석자 정보는 오지 않음)</span></div>
+    <div class="row" style="margin-top:8px"><button class="ghost sm" data-act="dcopy">신청 화면 주소 복사</button><button class="ghost sm" data-act="dreload">새로고침</button></div>
+    ${DP.err ? `<p class="sub">${esc(DP.err)}</p>` : ''}
+    <div class="scroll" style="margin-top:12px">${rows ? `<table class="inv otab"><thead><tr><th>부서</th><th>상태</th><th>활용 현황</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">아직 신청한 부서가 없습니다.</div>'}</div>`;
+}
+const DACT = { approve: ['승인', '설치 안내 메일(설치 링크·부서코드·설치 토큰)이 신청자에게 갑니다.'], resend: ['설치 안내 재발송', '같은 설치 토큰으로 안내 메일을 다시 보냅니다.'], stop: ['사용 중지', '이 부서 화면이 열리지 않고, 부서 앱도 다음 보고 때 멈춥니다. 부서 자료는 부서 드라이브에 그대로 남습니다.'], resume: ['재개', '다시 사용할 수 있게 합니다.'], reject: ['반려', '신청을 반려합니다(메일은 가지 않음).'], delete: ['삭제', '목록에서 지우고 설치 토큰을 없앱니다. 설치된 부서 앱은 더 이상 열리지 않습니다.'] };
+/* ── 부서 사용 신청 화면(?apply=1) ── */
+function renderApply() {
+  head('일정조사 앱 사용 신청', '부서 공용 구글 계정으로 설치하면 부서 전용 일정조사 앱이 만들어집니다.');
+  const f = (id, l, h, ph) => `<label for="${id}">${l}${h ? `<span class="hint">${h}</span>` : ''}</label><input id="${id}" placeholder="${ph || ''}">`;
+  $('#app').innerHTML = `<section class="card"><h2>신청서</h2>
+    <div class="g2"><div>${f('ap-name', '부서명(국문)', '', '예: KAIST 학생정책처')}</div><div>${f('ap-nameEn', '부서명(영문)', '선택', 'Office of ..., KAIST')}</div></div>
+    <div class="g2"><div>${f('ap-applicant', '신청자 이름·직함', '', '예: 학생정책팀장 홍길동')}</div><div>${f('ap-tel', '전화', '', '042-350-0000')}</div></div>
+    ${f('ap-email', '신청자 메일', '설치 안내가 이 주소로 갑니다', 'name@kaist.ac.kr')}
+    ${f('ap-account', '부서 구글 공용계정', 'kaist.edu 구글 계정(예: irt@kaist.edu). 앱의 메일은 이 계정에서 나갑니다', 'team@kaist.edu')}
+    <label for="ap-purpose">사용 목적<span class="hint">선택</span></label><textarea id="ap-purpose" rows="3"></textarea>
+    <div class="row" style="margin-top:16px"><span class="sp"></span><button class="pri" data-act="apply">신청</button></div></section>
+    <section class="card sub">신청 → 국제협력팀 승인 → 설치 안내 메일(설치 링크·부서코드·설치 토큰) → 공용계정으로 사본 만들기·정보 입력·웹앱 배포(약 10분) 순서입니다. 조사 자료는 부서 드라이브에만 저장되고, 국제협력처에는 조사 건수 같은 숫자 통계만 전달됩니다.</section>`;
+}
 function renderAdmin() {
   const app = $('#app');
   if (A.view === 'list') {
@@ -384,6 +430,7 @@ function renderAdmin() {
       ${A.me.zoom && A.me.zoom.ready ? '' : '<!--'}<div class="row" style="margin-top:14px;align-items:center"><b>Zoom 자동 생성</b><span class="sub">${A.me.zoom && A.me.zoom.connected ? `연결됨 · ${esc(A.me.zoom.user || '')}` : A.me.zoom && A.me.zoom.ready ? '앱 키 등록됨 · 연결 필요' : '앱 키 미등록'}</span><span class="sp"></span>${A.me.zoom && A.me.zoom.ready ? `<button class="ghost sm" data-act="zon">${A.me.zoom.connected ? '다시 연결' : 'Zoom 연결'}</button>` : ''}${A.me.zoom && A.me.zoom.connected ? '<button class="ghost sm" data-act="zoff">연결 해제</button>' : ''}</div>${A.me.zoom && A.me.zoom.ready ? '' : '-->'}
       <div class="ac" style="margin-top:14px"><input class="acq" data-target="#orgq" placeholder="이름으로 찾아 추가 (예: 김소영)" autocomplete="off"><div class="acl" hidden></div></div>
       <div class="row" style="margin-top:8px"><input id="orgq" placeholder="이름 이메일 (예: 홍길동 hong@kaist.ac.kr)" style="flex:1;min-width:220px"><button class="pri" data-act="oadd" ${A.busy ? 'disabled' : ''}>주최자 추가</button></div></section>` : ''}
+      ${A.me && A.me.super && !DEPT_ ? `<section class="card" id="depts">${deptHtml()}</section>` : ''}
       <section class="card sub">① 새 일정 조사에 회의 정보·후보 시간·참석자를 입력 → ② ‘초대 메일 발송’ → ③ 응답이 실시간 집계됨 → ④ 미응답자 리마인드 → ⑤ ‘이 시간으로 확정’ 시 확정 메일(캘린더 파일 첨부) 발송</section>`;
     return;
   }
@@ -528,10 +575,10 @@ function gQuick(p) { const en = Math.min(G.E, p.m + G.len); if (!tryAdd(p.date, 
 const AC = { t: 0, seq: 0, items: [], i: -1, el: null };
 const BK = { rows: null, p: null };
 function bkLoad() {
-  try { localStorage.removeItem('mp-bk'); } catch (e) {}
-  if (!BK.rows) { try { const c = JSON.parse(sessionStorage.getItem('mp-bk') || 'null'); if (c && Date.now() - c.t < 12 * 3600e3 && Array.isArray(c.r)) { bkSet(c.r); return; } } catch (e) {} }
+  try { localStorage.removeItem(BKK); } catch (e) {}
+  if (!BK.rows) { try { const c = JSON.parse(sessionStorage.getItem(BKK) || 'null'); if (c && Date.now() - c.t < 12 * 3600e3 && Array.isArray(c.r)) { bkSet(c.r); return; } } catch (e) {} }
   if (!BK.p) BK.p = api('apiAdminBook', BOOT.key).then(r => {
-    try { sessionStorage.setItem('mp-bk', JSON.stringify({ t: Date.now(), r: r || [] })); } catch (e) {}
+    try { sessionStorage.setItem(BKK, JSON.stringify({ t: Date.now(), r: r || [] })); } catch (e) {}
     bkSet(r);
   }).catch(() => { BK.p = null; });
 }
@@ -585,7 +632,7 @@ const VIS = [['all', '모두 공개 (참석자끼리 이름·응답 보기)'], [
 const GR = { list: null };
 function grpHtml() { const l = GR.list; return `<span class="sub">참석자 그룹</span>${l ? l.map(g => `<span class="chip" data-act="gload" data-id="${esc(g.name)}" title="목록에 넣기">${esc(g.name)} · ${g.n}명<button type="button" data-act="gdel" data-id="${esc(g.name)}" aria-label="그룹 삭제">✕</button></span>`).join('') : '<span class="sub">불러오는 중…</span>'}<input id="gname" placeholder="새 그룹 이름" style="width:140px;min-height:34px" maxlength="40"><button type="button" class="ghost sm" data-act="gsave">위 목록을 그룹으로 저장</button>`; }
 function grpLoad() { if (GR.list) return; api('apiAdminGroups', BOOT.key).then(l => { GR.list = l || []; const e = $('#grps'); if (e) e.innerHTML = grpHtml(); }).catch(() => { GR.list = []; const e = $('#grps'); if (e) e.innerHTML = grpHtml(); }); }
-const PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실', 'Zoom (온라인)', '미정'];
+let PLACES = ['본관(E14) 1층 제1회의실', '본관(E14) 4층 제2회의실', '본관(E14) 3층 국제협력처장실', '국제교류센터(W2-1) 103호 회의실', 'Zoom (온라인)', '미정'];
 const isZoomP = p => /zoom|줌/i.test(String(p || ''));
 const isTbd = p => /^\s*(미정|TBD)\s*$/i.test(String(p || ''));
 function placeVal() { const s = $('#f-ls'); if (!s) return ''; return s.value === '__custom' ? ($('#f-l').value || '').trim() : s.value; }
@@ -610,6 +657,13 @@ document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   if (a === 'close') return closeModal();
+  if (BOOT.mode === 'apply') {
+    if (a !== 'apply') return;
+    const v = k => ($('#ap-' + k).value || '').trim(), f = { name: v('name'), nameEn: v('nameEn'), applicant: v('applicant'), tel: v('tel'), email: v('email'), account: v('account'), purpose: v('purpose') };
+    b.disabled = true;
+    try { await api('apiDeptApply', f); $('#app').innerHTML = `<div class="card empty">신청을 받았습니다. 국제협력팀 확인 후 ${esc(f.email)}로 설치 안내 메일을 보내 드립니다.</div>`; } catch (e) { toast(errMsg(e)); b.disabled = false; }
+    return;
+  }
   if (BOOT.mode === 'respond') {
     const t = T[R.L];
     if (a === 'lang') { R.L = R.L === 'ko' ? 'en' : 'ko'; try { localStorage.setItem('mp-lang', R.L); } catch (e) {} const n = $('#note'); if (n) R.note = n.value; if (R.d) $('#org').textContent = R.d.org[R.L]; return renderRespond(); }
@@ -641,6 +695,10 @@ document.addEventListener('click', async ev => {
   if (a === 'open') return adminGo('poll', id);
   if (a === 'ffrm') { (A.draft.files || []).splice(+id, 1); const l = $('#f-fl'); if (l) l.innerHTML = ffHtml(); return; }
   if (a === 'lclone') { toast('불러오는 중…'); try { cloneFrom(await api('apiAdminGet', BOOT.key, id)); } catch (e) { return toast(errMsg(e)); } return adminGo('new'); }
+  if (a === 'dreload') { DP.list = null; DP.err = ''; return deptLoad(true); }
+  if (a === 'dcopy') return copy(location.href.split('?')[0] + '?apply=1', '신청 화면 주소를 복사했습니다. 신청을 원하는 부서에 전달하세요.');
+  if (a === 'dept') { const d = (DP.list || []).find(x => x.code === id), k = b.dataset.k, m = DACT[k]; if (!d || !m) return; return modal(`<h2>${esc(m[0])}</h2><p><b>${esc(d.name)}</b> (${esc(d.code)})</p><p class="sub">${esc(m[1])}</p><div class="row" style="margin-top:16px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="deptok" data-id="${esc(d.code)}" data-k="${k}">${esc(m[0])}</button></div>`); }
+  if (a === 'deptok') { closeModal(); try { await api('apiDeptAct', BOOT.key, id, b.dataset.k); toast('처리했습니다.'); } catch (e) { toast(errMsg(e)); } DP.list = null; return deptLoad(true); }
   if (a === 'olink' || a === 'omcp') { const o = (A.orgs || []).find(x => x.id === id); return o && copy(a === 'olink' ? o.link : o.mcp, `${o.name || o.email}님 ${a === 'olink' ? '주최자 주소' : '커넥터 주소'}를 복사했습니다.`); }
   if (a === 'zroom') { const z = $('#fin-z'), s = $('#fin-ls'); if (z) z.value = A.me.zoom.room; if (s) { s.value = 'Zoom (온라인)'; $('#fin-l').style.display = 'none'; } const za = $('#fin-zauto'); if (za) za.checked = false; return toast('팀 Zoom 회의실 링크를 넣었습니다.'); }
   if (a === 'login') { const pw = $('#pw0').value; if (!pw) return toast('비밀번호를 넣어 주세요.'); b.disabled = true; try { const r = await api('apiAdminLogin', BOOT.raw, pw); sessSet(r.token); if (r.mustChange) return authView(PWCHG_MSG); A.me = null; bkLoad(); return adminGo('list'); } catch (e) { b.disabled = false; return toast(errMsg(e)); } }
@@ -658,7 +716,7 @@ document.addEventListener('click', async ev => {
   if (a === 'zon') { try { location.href = await api('apiAdminZoomStart', BOOT.key); } catch (e) { toast(errMsg(e)); } return; }
   if (a === 'zoff') { if (!confirm('Zoom 연결을 해제할까요? 이미 만든 회의는 그대로 남습니다.')) return; try { await api('apiAdminZoomOff', BOOT.key); A.me = null; } catch (e) { return toast(errMsg(e)); } return adminGo('list'); }
   if (a === 'oadd') { const v = ($('#orgq').value || '').trim(), m = v.match(/[^\s<>,;]+@[^\s<>,;]+/); if (!m) return toast('이름과 이메일을 넣어 주세요.'); const nm = v.replace(m[0], '').replace(/[<>,;]/g, ' ').trim(); try { await act('apiAdminOrgAdd', '추가', nm, m[0]); toast(`${nm || m[0]}님을 주최자로 추가했습니다. ‘주소 메일 발송’으로 안내하세요.`); } catch (e) { return; } return adminGo('list'); }
-  if (a === 'omail') { const o = (A.orgs || []).find(x => x.id === id); return o && modal(`<h2>주소 메일 발송</h2><p>${esc(o.name || o.email)}님(${esc(o.email)})에게 주최자 주소와 Claude 커넥터 주소를 irt@kaist.edu에서 보냅니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="omailok" data-id="${esc(o.id)}">보내기</button></div>`); }
+  if (a === 'omail') { const o = (A.orgs || []).find(x => x.id === id); return o && modal(`<h2>주소 메일 발송</h2><p>${esc(o.name || o.email)}님(${esc(o.email)})에게 주최자 주소와 Claude 커넥터 주소를 ${DEPT_ ? '부서 공용 계정' : 'irt@kaist.edu'}에서 보냅니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="omailok" data-id="${esc(o.id)}">보내기</button></div>`); }
   if (a === 'omailok') { closeModal(); try { const to = await act('apiAdminOrgMail', '발송', id); toast(`${to}로 주소를 보냈습니다.`); } catch (e) {} return renderAdmin(); }
   if (a === 'oreset') { const o = (A.orgs || []).find(x => x.id === id); return o && modal(`<h2>주소 재발급</h2><p>${esc(o.name || o.email)}님의 주최자 주소와 커넥터 주소를 새로 만듭니다. 예전 주소는 더 이상 열리지 않습니다.</p><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-act="oresetok" data-id="${esc(o.id)}">재발급</button></div>`); }
   if (a === 'oresetok') { closeModal(); try { await act('apiAdminOrgReset', '재발급', id); toast('새 주소를 만들었습니다. ‘주소 메일 발송’으로 다시 안내하세요.'); } catch (e) { return; } return adminGo('list'); }
@@ -738,7 +796,8 @@ try { if (localStorage.getItem('mp-big') === '1') document.body.classList.add('b
 if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
 else if (BOOT.mode === 'zoomcb') { head('Zoom 연결', ''); $('#app').innerHTML = '<div class="card empty">Zoom 연결 중…</div>'; (async () => { try { const u = await api('apiZoomCallback', BOOT.code, BOOT.state); $('#app').innerHTML = `<div class="card empty">Zoom 연결이 끝났습니다${u ? ` (${esc(u)})` : ''}. 이 창을 닫고 관리자 화면을 새로고침하세요.</div>`; } catch (e) { fail(e); } history.replaceState(null, '', location.pathname); })(); }
 else if (BOOT.mode === 'admin') { document.body.classList.add('adm'); BOOT.raw = BOOT.key; let s0 = ''; try { s0 = localStorage.getItem('mp-s-' + BOOT.raw) || ''; } catch (e) {} if (s0) BOOT.key = BOOT.raw + '.' + s0; adminGo('list'); bkLoad(); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
-else { head('국제협력처 일정조사 앱', ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
+else if (BOOT.mode === 'apply' && !DEPT_) renderApply();
+else { head(APPNAME, ''); $('#app').innerHTML = `<div class="card empty">${esc(T.ko.invalid)}<br>${esc(T.en.invalid)}</div>`; }
 }
 </script>
 </body>
