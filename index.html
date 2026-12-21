@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>국제협력처 일정조사 앱</title>
+<title>국제협력처 일정조사/투표앱</title>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" media="print" onload="this.media='all'">
@@ -164,7 +164,7 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 <body>
 <header class="top"><div class="in">
   <div class="brand"><svg viewBox="0 0 26 26" fill="none"><rect x="2" y="4" width="22" height="20" rx="4" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="1.6"/><path d="M2 10h22" stroke="#fff" stroke-width="1.6"/><path d="M8 2v4M18 2v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 16.5l3 3 6-6" stroke="#ff6b4a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="org">KAIST 국제협력처</span><span class="sp"></span><span id="topx"></span></div>
-  <h1 id="ttl">국제협력처 일정조사 앱</h1>
+  <h1 id="ttl">국제협력처 일정조사/투표앱</h1>
   <p id="lead"></p>
 </div></header>
 <main class="main" id="app"><div class="card empty">불러오는 중…</div></main>
@@ -184,10 +184,10 @@ const BOOT = (() => { const q = new URLSearchParams(location.search); const t = 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEPT_ = typeof DEPT !== 'undefined' ? DEPT : '';
-let APPNAME = '국제협력처 일정조사 앱';
+let APPNAME = '국제협력처 일정조사/투표앱';
 function brand(o) { if (!o) return; if (o.app) APPNAME = o.app; if (o.places && o.places.length) PLACES = o.places; const e = document.getElementById('org'); if (e && o.ko) e.textContent = o.ko; document.title = APPNAME; }
-window.deptName = n => { const e = document.getElementById('org'); if (e && n && (e.textContent === 'KAIST 국제협력처' || !e.textContent)) e.textContent = n; if (n && (APPNAME === '국제협력처 일정조사 앱' || APPNAME === '일정조사 앱')) { const t = document.getElementById('ttl'), old = APPNAME; APPNAME = n + ' 일정조사 앱'; document.title = APPNAME; if (t && t.textContent === old) t.textContent = APPNAME; } };
-if (DEPT_) { try { APPNAME = '일정조사 앱'; document.title = APPNAME; const t = document.getElementById('ttl'), o = document.getElementById('org'); if (t && t.textContent === '국제협력처 일정조사 앱') t.textContent = APPNAME; if (o && o.textContent === 'KAIST 국제협력처') o.textContent = ''; const n = localStorage.getItem('mp-dn-' + DEPT_); if (n) window.deptName(n); } catch (e) {} }
+window.deptName = n => { const e = document.getElementById('org'); if (e && n && (e.textContent === 'KAIST 국제협력처' || !e.textContent)) e.textContent = n; if (n && (APPNAME === '국제협력처 일정조사/투표앱' || APPNAME === '일정조사/투표앱')) { const t = document.getElementById('ttl'), old = APPNAME; APPNAME = n + ' 일정조사/투표앱'; document.title = APPNAME; if (t && t.textContent === old) t.textContent = APPNAME; } };
+if (DEPT_) { try { APPNAME = '일정조사/투표앱'; document.title = APPNAME; const t = document.getElementById('ttl'), o = document.getElementById('org'); if (t && t.textContent === '국제협력처 일정조사/투표앱') t.textContent = APPNAME; if (o && o.textContent === 'KAIST 국제협력처') o.textContent = ''; const n = localStorage.getItem('mp-dn-' + DEPT_); if (n) window.deptName(n); } catch (e) {} }
 const BKK = 'mp-' + 'bk' + (DEPT_ ? '-' + DEPT_ : '');
 const api = async (fn, ...a) => rpc(await execUrl(), fn, a);
 const errMsg = e => String((e && e.message) || e || '').replace(/^Error:\s*/, '');
@@ -406,7 +406,7 @@ function deptHtml() {
 const DACT = { approve: ['승인', '간편형은 부서 앱이 바로 만들어지고 관리자 주소가 신청자에게 메일로 갑니다(30초쯤 걸림). 설치형은 설치 안내 메일이 갑니다.'], resend: ['다시 보내기', '간편형은 부서 앱 만들기를 다시 시도하고, 설치형은 같은 설치 토큰으로 안내 메일을 다시 보냅니다.'], stop: ['사용 중지', '이 부서 화면이 열리지 않고, 부서 앱도 다음 보고 때 멈춥니다. 부서 자료는 부서 드라이브에 그대로 남습니다.'], resume: ['재개', '다시 사용할 수 있게 합니다.'], reject: ['반려', '신청을 반려합니다(메일은 가지 않음).'], delete: ['삭제', '목록에서 지우고 설치 토큰을 없앱니다. 설치된 부서 앱은 더 이상 열리지 않습니다.'] };
 /* ── 부서 사용 신청 화면(?apply=1) ── */
 function renderApply() {
-  head('일정조사 앱 사용 신청', '신청서만 내면 승인 후 부서 전용 일정조사 앱이 바로 만들어집니다.');
+  head('일정조사/투표앱 사용 신청', '신청서만 내면 승인 후 부서 전용 일정조사/투표앱이 바로 만들어집니다.');
   const f = (id, l, h, ph) => `<label for="${id}">${l}${h ? `<span class="hint">${h}</span>` : ''}</label><input id="${id}" placeholder="${ph || ''}">`;
   $('#app').innerHTML = `<section class="card"><h2>신청서</h2><p class="reqnote"><span class="req" title="필수">*</span> 표시는 꼭 입력해야 하는 항목입니다.</p>
     <div class="g2"><div>${f('ap-name', '부서명(국문)<span class="req" title="필수">*</span>', '', '예: KAIST 학생정책처')}</div><div>${f('ap-nameEn', '부서명(영문)', '선택', 'Office of ..., KAIST')}</div></div>
@@ -971,6 +971,13 @@ const rkSS = { get: k => { try { return sessionStorage.getItem(k) || ''; } catch
 const rkTag = s => `<span class="tag ${s === 'opened' ? 'ok' : s === 'closed' ? 'off' : s === 'draft' ? 'off' : ''}">${esc({ draft: '준비 중', open: '투표 중', closed: '마감(개표 전)', opened: '개표 완료' }[s] || s)}</span>`;
 const rkCand = (names, i) => names && names[i] != null ? names[i] : `후보 ${i + 1}`;
 const rkLab = k => k === 'general' ? { vote: '투표', cand: '선택지', voter: '참여자', unit: '개' } : { vote: '심의 투표', cand: '후보', voter: '위원', unit: '명' };
+/* 인사 심의 보안 안내 상자 */
+const rkSec = (items, warn) => `<section class="card rk-sec" role="note" style="background:#ecfdf5;border:2px solid #059669;box-shadow:none"><h2 style="margin:0 0 8px;color:#065f46;font-size:17px">🔒 이 투표의 보안 장치</h2><ul style="margin:0;padding-left:20px;line-height:1.75;color:#064e3b">${items.map(x => `<li>${x}</li>`).join('')}</ul>${warn ? `<p style="margin:10px 0 0;padding:8px 12px;border-radius:10px;background:#fff7ed;border:1px solid #f97316;color:#9a3412;font-weight:700">⚠ ${warn}</p>` : ''}</section>`;
+const RK_SEC = {
+  org: () => rkSec(['위원별로 <b>투표함/대기</b>만 보입니다. 누가 무엇을 골랐는지는 <b>주최자도 관리자도 볼 수 없습니다</b>.', '투표지는 위원 화면에서 잠가 보내므로 <b>서버·DB·관리자 계정으로는 열 수 없습니다</b>.', '결과는 마감 뒤 <b>열람자가 등록한 PC에서만</b> 개표·열람됩니다.', '열람·개표·내보내기는 모두 기록에 남습니다.'], '초대 메일을 보낸 뒤에는 열람자·PC·명단·배점을 바꿀 수 없습니다.'),
+  view: () => rkSec(['개표용 열쇠는 <b>이 PC 브라우저에만</b> 있습니다. 서버나 관리자는 가질 수 없습니다.', '투표지에는 투표자 이름·메일·시각이 없어 <b>누구의 표인지 알 수 없습니다</b>.', '개표하면 시각과 개표자가 기록되며, 이 화면에서 한 일(열람·내보내기·인쇄)도 모두 기록됩니다.'], '이 브라우저의 사이트 데이터(방문 기록·쿠키)를 지우면 개표할 수 없습니다. 2대 이상 등록을 권합니다.'),
+  vote: () => rkSec(['<b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.', '투표지에는 이름·메일·시각이 저장되지 않으며, <b>이 화면에서 잠가</b> 보냅니다.', '주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 개표합니다.'], '한 번 제출하면 바꿀 수 없습니다. 제출 직후 내 투표만 한 번 확인할 수 있습니다.')
+};
 const rkMeth = m => m === 'score' ? '배점 평가' : '순위 매기기';
 
 /* 집계(서버 rankTally_·scoreTally_와 같은 규칙) */
@@ -1036,6 +1043,25 @@ function rkReadCrit() {
   return { crit: c, trim: !!($('#rk-trim') || {}).checked };
 }
 
+/* 받는 사람이 볼 초대 메일 미리보기(서버 rkMailBody_와 같은 내용) */
+function rkMailPrev(o) {
+  const ph = (x, w) => x ? esc(x) : `<span class="ph">(${w})</span>`, hr = o.kind !== 'general', sc = o.method === 'score', L = rkLab(o.kind);
+  const sec = hr ? `<div style="margin:10px 0;background:#ecfdf5;border:2px solid #059669;border-radius:12px;padding:12px 14px"><b style="color:#065f46">🔒 이 투표의 보안 장치</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.7;color:#064e3b"><li><b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.</li><li>투표지에는 이름·메일·시각이 저장되지 않으며, 투표 화면에서 <b>잠가서</b> 보냅니다.</li><li>주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 등록된 PC에서 개표합니다.</li><li>진행 순서: 아래 버튼 → 메일로 받은 6자리 코드 입력 → ${sc ? '항목별 점수 입력' : '순위 매기기'} → 제출(1회)</li></ul><div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:#fff7ed;border:1px solid #f97316;color:#9a3412;font-weight:700">⚠ 한 번 제출하면 바꿀 수 없습니다. 이 링크는 본인 전용이니 전달하지 마십시오.</div></div>`
+    : `<ul class="sub" style="margin:10px 0 0;padding-left:18px;line-height:1.7"><li>링크를 열면 이 메일 주소로 <b>6자리 인증 코드</b>가 갑니다.</li><li><b>무기명</b>입니다. 주최자·관리자도 개인별 투표를 볼 수 없습니다.</li><li>${sc ? `각 ${L.cand}을(를) 평가 항목별 배점(합계 100점) 안에서 점수로 평가합니다.` : `모든 ${L.cand}에 1위부터 순위를 매깁니다.`}</li><li>한 번 제출하면 <b>바꿀 수 없습니다</b>.</li></ul>`;
+  return `<div class="mh">${L.voter}에게 가는 메일 미리보기 · 제목줄: <b>[${esc(APPNAME)}] ${L.vote} 요청: ${ph(o.title, '제목')}</b></div><div class="mb">
+    <h4>${ph(o.title, '제목')}</h4><p>○○○님, ${L.vote}에 참여해 주시기 바랍니다.${o.purpose ? '<br>' + esc(o.purpose) : ''}</p>
+    ${o.desc ? `<p style="white-space:pre-wrap;color:var(--mute)">${esc(o.desc)}</p>` : ''}
+    ${o.deadline ? `<p><b>투표 마감</b> ${esc(fD(o.deadline))}까지</p>` : '<p class="ph">(마감일을 넣으면 여기에 표시)</p>'}
+    ${hr ? sec : ''}<p><span style="display:inline-block;background:var(--blue);color:#fff;padding:9px 18px;border-radius:10px;font-weight:700">투표하기</span></p>${hr ? '' : sec}
+    <p class="sub" style="margin-top:8px">${L.cand} 명단은 메일에 들어가지 않고, 링크에서 메일 인증 뒤에 보입니다.</p></div>`;
+}
+function rkPrevNew() {
+  const m = $('#rk-mprev'); if (!m) return; const v = id => ($(id) || {}).value || '';
+  m.innerHTML = rkMailPrev({ kind: (document.querySelector('input[name=rk-kind]:checked') || {}).value, method: (document.querySelector('input[name=rk-meth]:checked') || {}).value, title: v('#rk-t').trim(), purpose: v('#rk-p').trim(), desc: v('#rk-ds').trim(), deadline: v('#rk-dl') });
+}
+document.addEventListener('input', e => { if (e.target && ['rk-t', 'rk-p', 'rk-ds', 'rk-dl'].includes(e.target.id)) rkPrevNew(); });
+document.addEventListener('change', e => { if (e.target && (e.target.id === 'rk-dl' || e.target.name === 'rk-kind' || e.target.name === 'rk-meth')) rkPrevNew(); });
+
 /* ───── 새 순위투표 ───── */
 function rkNew() {
   A.view = 'rank'; $('#topx').innerHTML = '<button class="lang" data-act="list">← 목록</button>';
@@ -1053,10 +1079,11 @@ function rkNew() {
     <label for="rk-ds">안내 문구</label><textarea id="rk-ds" rows="3" placeholder="참여자에게 보여 줄 안내(선택). 메일에도 들어가므로 인사 심의에서는 후보 이름을 쓰지 마십시오."></textarea>
     <label for="rk-dl">투표 마감일<span class="req">*</span></label><input id="rk-dl" type="date" min="${today()}">
     <label for="rk-c"><span id="rk-cl">후보 명단</span><span class="req">*</span><span class="hint" id="rk-ch">한 줄에 한 명(예: 홍길동 · 국제협력팀 · 6급). 시트가 아닌 별도 저장소에 보관되고 메일에는 들어가지 않습니다</span></label><textarea id="rk-c" rows="5"></textarea>
-    <label for="rk-v"><span id="rk-vl">투표 위원</span><span class="req">*</span><span class="hint">한 줄에 한 명: 이름 이메일</span></label><textarea id="rk-v" rows="5" placeholder="홍길동 hong@kaist.ac.kr"></textarea>
-    <label for="rk-w">결과 열람자<span class="hint">개표할 사람(위원장·간사 등) 이메일. 만든 사람 메일은 자동 포함. 인사 심의는 열람자가 투표 시작 전에 개표용 PC를 등록해야 합니다</span></label><input id="rk-w" placeholder="chair@kaist.ac.kr">
+    <label for="rk-v"><span id="rk-vl">투표 위원</span><span class="req">*</span><span class="hint">한 줄에 한 명: 이름 이메일</span></label><div class="ac"><input class="acq" data-target="#rk-v" placeholder="이름이나 이메일 앞글자로 찾기 (예: 김소, soyoung)" autocomplete="off"><div class="acl" hidden></div></div><textarea id="rk-v" rows="5" placeholder="찾아서 고르면 여기에 한 줄씩 들어갑니다. 외부 분은 직접: 홍길동 hong@example.com"></textarea>
+    <label for="rk-w">결과 열람자<span class="hint">개표할 사람(위원장·간사 등) 이메일. 만든 사람 메일은 자동 포함. 인사 심의는 열람자가 투표 시작 전에 개표용 PC를 등록해야 합니다</span></label><div class="ac"><input class="acq" data-target="#rk-w" placeholder="열람자 이름으로 찾기" autocomplete="off"><div class="acl" hidden></div></div><textarea id="rk-w" rows="2" placeholder="찾아서 고르거나 메일 주소 입력"></textarea>
+    <div class="mprev" id="rk-mprev"></div>
     <div class="row" style="margin-top:16px"><span class="sp"></span><button data-act="list">취소</button><button class="pri" data-rk="create">만들기(메일은 아직 안 나감)</button></div></section>`;
-  rkCritSum();
+  rkCritSum(); rkPrevNew();
 }
 function rkReadCands(v) { const a = String(v || '').split('\n').map(x => x.trim()).filter(Boolean); if (a.length < 2) throw new Error('2개(명) 이상 넣어 주세요.'); if (a.length > 40) throw new Error('40개(명)까지입니다.'); if (new Set(a).size !== a.length) throw new Error('같은 항목이 두 번 있습니다.'); return a; }
 function rkKindSel() {
@@ -1089,7 +1116,7 @@ function rkRender() {
       <p class="sub">${d.sent ? '투표가 시작되어 열람자·PC를 더 바꿀 수 없습니다. 투표지는 위 PC에서만 열립니다.' : `열람자가 메일 링크(또는 <a href="${esc(d.viewUrl)}" target="_blank" rel="noopener">결과 화면</a>)에서 확인 코드를 넣고 '이 PC 등록'을 눌러야 초대 메일을 보낼 수 있습니다. 개표는 등록한 PC의 같은 브라우저에서만 됩니다. 분실 대비로 열람자 2명 이상 또는 PC 2대 이상 등록을 권합니다.`}</p></section>` : '';
   const vrows = d.list.map(v => `<tr><td><b>${esc(v.name || '—')}</b></td><td>${esc(v.email)}</td><td>${v.voted ? '<span class="tag ok">투표함</span>' : v.invitedAt ? '<span class="tag">대기</span>' : '<span class="tag off">미발송</span>'}</td>
     <td>${v.excl.length ? `<span class="sub">제척: ${esc(v.excl.map(i => rkCand(nm, i)).join(', '))}</span> ` : ''}${live && !v.voted && d.hasCands && !gen ? `<button class="ghost sm" data-rk="excl" data-id="${esc(v.token)}">제척</button>` : ''}${live && !v.voted ? `<button class="ghost sm danger" data-rk="vdel" data-id="${esc(v.token)}">빼기</button>` : ''}</td></tr>`).join('');
-  $('#app').innerHTML = `<section class="card"><div class="row"><h2 style="margin:0">${esc(d.title)}</h2>${rkTag(st)}<span class="sp"></span><span class="sub">무기명 · ${gen ? '일반' : '인사 심의'} · ${rkMeth(d.method)}</span></div>
+  $('#app').innerHTML = (d.keyed ? RK_SEC.org() : '') + `<section class="card"><div class="row"><h2 style="margin:0">${esc(d.title)}</h2>${rkTag(st)}<span class="sp"></span><span class="sub">무기명 · ${gen ? '일반' : '인사 심의'} · ${rkMeth(d.method)}</span></div>
     ${d.purpose ? `<p style="margin:8px 0 0">${esc(d.purpose)}</p>` : ''}${d.desc ? `<p class="sub" style="white-space:pre-wrap">${esc(d.desc)}</p>` : ''}
     <div class="stat" style="margin-top:12px"><div><b>${d.voted}/${d.invited || d.voters}</b><span>투표 / 초대</span></div><div><b>${d.deadline ? esc(fD(d.deadline)) : '—'}</b><span>마감</span></div><div><b>${d.n || '—'}</b><span>${L.cand}</span></div></div>
     ${needKey && d.hasCands ? '<p style="color:#b45309;margin:12px 0 0"><b>열람자 PC가 아직 등록되지 않아 초대 메일을 보낼 수 없습니다.</b> 아래 \'등록 요청 메일 보내기\'를 눌러 주십시오.</p>' : ''}
@@ -1099,11 +1126,12 @@ function rkRender() {
       ${st === 'closed' ? `<button data-rk="reopen">다시 열기</button>` : ''}
       <span class="sp"></span><a href="${esc(d.viewUrl)}" target="_blank" rel="noopener"><button class="ghost">결과 화면(열람자)</button></a><button class="ghost danger" data-rk="del">삭제</button></div>
     <p class="sub" style="margin:10px 0 0">결과는 마감 뒤 열람자(${esc(d.viewers.join(', '))})가 메일 확인 코드로 들어가 '개표'해야 열립니다. 주최자 화면에서는 투표율만 보입니다. 투표지는 개표 후 ${d.days.ballot}일, 결과·기록은 ${d.days.keep}일 뒤 자동 파기됩니다.</p></section>
+    <section class="card"><details${d.sent ? '' : ' open'}><summary style="cursor:pointer;font-weight:700">받는 사람이 볼 초대 메일</summary><div class="mprev">${rkMailPrev(d)}</div></details></section>
     ${viewers}${crit}
     <section class="card"><h2>${L.cand} 명단</h2>${cands}</section>
     <section class="card"><div class="row"><h2 style="margin:0">${L.voter} ${d.list.length}명</h2><span class="sp"></span>${live ? '<button class="ghost sm" data-rk="edit">마감일·열람자 수정</button>' : ''}</div>
       <div class="scroll" style="margin-top:10px"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>상태</th><th></th></tr></thead><tbody>${vrows}</tbody></table></div>
-      ${live ? `<div class="row" style="margin-top:10px"><textarea id="rk-add" rows="2" placeholder="${L.voter} 추가: 이름 이메일 (한 줄에 한 명)" style="flex:1;min-width:220px"></textarea><button data-rk="vadd">추가</button></div>` : ''}
+      ${live ? `<div style="margin-top:10px"><div class="ac"><input class="acq" data-target="#rk-add" placeholder="추가할 사람 이름으로 찾기" autocomplete="off"><div class="acl" hidden></div></div></div><div class="row" style="margin-top:6px"><textarea id="rk-add" rows="2" placeholder="${L.voter} 추가: 이름 이메일 (한 줄에 한 명)" style="flex:1;min-width:220px"></textarea><button data-rk="vadd">추가</button></div>` : ''}
       ${gen ? '' : `<p class="sub">'제척'은 이해관계가 있는 후보를 그 위원의 투표지에서 빼는 기능입니다(투표 전만). 빠진 후보는 받은 표만으로 평균을 냅니다.</p>`}</section>`;
 }
 
@@ -1118,8 +1146,8 @@ async function rkVoteBoot(tok) {
 }
 function rkVoteRender() {
   const d = RV.d, app = $('#app'), a = RV.a, sc = d.method === 'score', unit = d.kind === 'general' ? '항목' : '후보';
-  const info = `<section class="card">${d.desc ? `<p style="white-space:pre-wrap;margin:0 0 10px">${esc(d.desc)}</p>` : ''}<div class="row"><span>${d.name ? `<b>${esc(d.name)}</b> ${d.kind === 'general' ? '님' : '위원님'}` : ''}</span><span class="sp"></span><span class="tag">${rkMeth(d.method)}</span>${d.deadline ? `<span class="tag">마감 ${esc(fD(d.deadline))}</span>` : ''}</div>
-    <p class="sub" style="margin:10px 0 0">무기명 투표입니다. 투표지에는 누가 냈는지 저장되지 않으며 주최자·관리자도 개인별 투표를 볼 수 없습니다.${d.keyed ? ` 투표지는 이 화면에서 잠가 보내며 결과 열람자(${esc(d.viewers.join(', '))})의 등록 PC에서만 열립니다.` : ''} 한 번 제출하면 바꿀 수 없습니다. 문의: ${esc(d.contact || '')}</p></section>`;
+  const info = (d.keyed ? RK_SEC.vote() : '') + `<section class="card">${d.desc ? `<p style="white-space:pre-wrap;margin:0 0 10px">${esc(d.desc)}</p>` : ''}<div class="row"><span>${d.name ? `<b>${esc(d.name)}</b> ${d.kind === 'general' ? '님' : '위원님'}` : ''}</span><span class="sp"></span><span class="tag">${rkMeth(d.method)}</span>${d.deadline ? `<span class="tag">마감 ${esc(fD(d.deadline))}</span>` : ''}</div>
+    <p class="sub" style="margin:10px 0 0">${d.keyed ? `결과 열람자: ${esc(d.viewers.join(', '))}. ` : '무기명 투표입니다. 투표지에는 누가 냈는지 저장되지 않으며 주최자·관리자도 개인별 투표를 볼 수 없습니다. 한 번 제출하면 바꿀 수 없습니다. '}문의: ${esc(d.contact || '')}</p></section>`;
   if (RV.done) return app.innerHTML = info + `<section class="card"><h2>투표를 마쳤습니다</h2><p class="sub" style="margin-top:-4px">제출한 내용입니다. 이 화면을 닫으면 다시 볼 수 없습니다(서버에도 누구의 표인지 남지 않습니다).</p>${RV.done}</section>`;
   if (d.legacy) return app.innerHTML = info + '<div class="card empty">이전 방식으로 만든 투표입니다. 주최자에게 문의해 주십시오.</div>';
   if (d.status === 'draft') return app.innerHTML = info + '<div class="card empty">아직 투표가 시작되지 않았습니다.</div>';
@@ -1226,7 +1254,7 @@ function rkViewRender() {
       ${d.excl.length ? `<p class="sub">제척: ${esc(d.excl.map(e => `${e.name} → ${e.idx.map(i => rkCand(nm, i)).join(', ')}`).join(' / '))}</p>` : ''}</section>`;
   }
   const log = `<section class="card"><h2>열람·처리 기록</h2><div class="scroll"><table class="inv"><tbody>${d.log.slice().reverse().map(l => `<tr><td class="sub">${esc(l.at)}</td><td>${esc(l.action)}</td><td>${esc(l.who)}</td><td class="sub">${esc(l.detail)}</td></tr>`).join('')}</tbody></table></div><p class="sub">열람자: ${esc(d.viewers.join(', '))}</p></section>`;
-  $('#app').innerHTML = head1 + reg + legacyPw + res + log;
+  $('#app').innerHTML = (d.keyed ? RK_SEC.view() : '') + head1 + reg + legacyPw + res + log;
 }
 
 /* Excel(xlsx) — 압축 없이 직접 만듦 */
@@ -1335,9 +1363,75 @@ document.addEventListener('click', async ev => {
   if (a === 'vdel') { try { await run(() => api('apiRankRemoveVoter', BOOT.key, pid, id), '뺐습니다.'); rkOpen(pid, true); } catch (e) {} return; }
   if (a === 'excl') { const v = RK.d.list.find(x => x.token === id); return modal(`<h2>제척 · ${esc(v.name || v.email)}</h2><p class="sub">이 위원의 투표지에서 뺄 후보를 고르십시오(이해관계·본인 등).</p>${RK.d.cands.map((n, i) => `<label class="ap-opt"><input type="checkbox" class="rkx" value="${i}"${v.excl.includes(i) ? ' checked' : ''}> ${esc(n)}</label>`).join('')}<div class="row"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="excl2" data-id="${esc(id)}">저장</button></div>`); }
   if (a === 'excl2') { const idx = [...document.querySelectorAll('.rkx:checked')].map(x => +x.value); try { await run(() => api('apiRankSetExcl', BOOT.key, pid, id, idx), '저장했습니다.'); closeModal(); rkOpen(pid, true); } catch (e) {} return; }
-  if (a === 'edit') { return modal(`<h2>마감일·열람자 수정</h2><label for="rk-edl">투표 마감일</label><input id="rk-edl" type="date" min="${today()}" value="${esc(RK.d.deadline || '')}"><label for="rk-ew">결과 열람자 (쉼표로 구분)${RK.d.sent ? '<span class="hint">투표 시작 뒤에는 바꿀 수 없음</span>' : ''}</label><input id="rk-ew" value="${esc(RK.d.viewers.join(', '))}"${RK.d.sent ? ' disabled' : ''}><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="edit2">저장</button></div>`); }
+  if (a === 'edit') { return modal(`<h2>마감일·열람자 수정</h2><label for="rk-edl">투표 마감일</label><input id="rk-edl" type="date" min="${today()}" value="${esc(RK.d.deadline || '')}"><label for="rk-ew">결과 열람자 (쉼표로 구분)${RK.d.sent ? '<span class="hint">투표 시작 뒤에는 바꿀 수 없음</span>' : ''}</label>${RK.d.sent ? '' : `<div class="ac"><input class="acq" data-target="#rk-ew" placeholder="열람자 이름으로 찾기" autocomplete="off"><div class="acl" hidden></div></div>`}<textarea id="rk-ew" rows="3"${RK.d.sent ? ' disabled' : ''}>${esc(RK.d.viewers.join('\n'))}</textarea><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="edit2">저장</button></div>`); }
   if (a === 'edit2') { try { const o = { deadline: $('#rk-edl').value }; if (!RK.d.sent) o.viewers = $('#rk-ew').value; RK.d = await run(() => api('apiRankUpdate', BOOT.key, pid, o), '저장했습니다.'); closeModal(); rkOpen(pid, true); } catch (e) {} return; }
 });
+
+/* ── 순위투표 화면별 처음 사용자 따라하기(일정조사 투어 재사용) ── */
+if (typeof TOURS !== 'undefined' && typeof tourName === 'function') {
+  const fab = ['.tfab', '사용법 다시 보기', '이 안내는 언제든 오른쪽 아래 이 버튼으로 다시 볼 수 있습니다.', ''];
+  Object.assign(TOURS, {
+    rknew: [
+      ['.ap-opt', '① 종류', '<b>인사 심의</b>는 사람 대상(승진·포상 등)으로, 투표지를 잠가 보내 관리자도 결과를 볼 수 없습니다. 식당·행사명 등은 <b>일반</b>을 고릅니다.', '골라 주세요'],
+      ['label.ap-opt:has(input[name=rk-meth])', '② 평가 방식', '<b>순위 매기기</b>(1위부터 순서) 또는 <b>항목별 배점 평가</b>(항목 배점 합 100점, 평균 총점으로 순위) 중 고릅니다.', '골라 주세요'],
+      ['#rk-c', '③ 후보 명단', '한 줄에 한 명(한 개)씩 적습니다. 메일에는 들어가지 않고, 위원이 메일 인증을 한 뒤 화면에서만 보입니다.', '여기에 입력'],
+      ['#rk-v', '④ 투표 위원', '위 검색 칸에 이름 앞글자를 적어 KAIST 주소록에서 골라 넣습니다. 외부 분은 <b>이름 이메일</b>로 직접 적습니다. 위원마다 전용 링크가 갑니다.', '찾아서 고르기'],
+      ['#rk-w', '⑤ 결과 열람자', '개표할 사람(위원장·간사 등)을 위 검색 칸에서 찾아 넣습니다. 만든 사람은 자동으로 들어갑니다. 인사 심의는 열람자가 투표 전에 개표용 PC를 등록해야 합니다.', '메일 입력'],
+      ['#rk-mprev', '메일 미리보기', '적는 대로 위원이 받을 초대 메일 모양이 여기 바로 보입니다. 후보 명단은 메일에 들어가지 않습니다.', ''],
+      ['[data-rk=create]', '⑥ 만들기', '저장만 되고 메일은 아직 나가지 않습니다.', '눌러서 저장']
+    ],
+    rkorg: [
+      ['.rk-sec', '보안 장치', '이 투표에 적용된 보안 장치입니다. 주최자·관리자도 개인별 투표와 결과를 볼 수 없습니다.', ''],
+      ['[data-rk=vinv]', '① 열람자 PC 등록 요청', '먼저 열람자에게 등록 요청 메일을 보냅니다. 열람자가 개표할 PC에서 등록해야 초대 메일을 보낼 수 있습니다.', '먼저 누르기'],
+      ['[data-rk=test]', '② 미리보기 메일', '위원에게 가기 전에 내 메일로 초대 메일을 먼저 받아 봅니다.', '확인용'],
+      ['[data-rk=send]', '③ 초대 메일 보내기', '열람자 PC 등록이 끝나면 눌러집니다. 보낸 뒤에는 열람자·명단·배점을 바꿀 수 없습니다.', '등록 확인 후 누르기'],
+      ['[data-rk=excl]', '제척', '이해관계가 있는 후보를 특정 위원의 투표지에서 뺍니다(투표 전만).', '필요할 때만'],
+      ['[data-rk=close]', '지금 마감', '마감일 전에 끝내려면 누릅니다. 마감 뒤 열람자가 개표합니다.', ''],
+      fab
+    ],
+    rkvote: [
+      ['.rk-sec', '보안 장치', '무기명이며, 투표지는 이 화면에서 잠가 보냅니다. 한 번 제출하면 바꿀 수 없습니다.', ''],
+      ['[data-rk=votp]', '① 본인 확인', '누르면 초대받은 메일로 6자리 인증 코드가 갑니다. 코드를 넣으면 투표 화면이 열립니다.', '눌러서 코드 받기'],
+      fab
+    ],
+    rkscore: [
+      ['.rv-s', '② 점수 입력', '후보마다 항목별 점수를 0~배점 안에서 넣습니다(0.5 단위). 총점은 자동으로 더해집니다.', '모든 칸 입력'],
+      ['#rv-go', '③ 제출', '모든 칸을 채우면 눌러집니다. 확인 창에서 한 번 더 보고 제출하며, <b>제출 뒤에는 바꿀 수 없습니다</b>.', '마지막에 누르기']
+    ],
+    rkrank: [
+      ['[data-rk=pick]', '② 순위 고르기', '1위로 생각하는 후보부터 차례로 누릅니다. 고른 뒤 ↑↓로 순서를 바꿀 수 있습니다.', '1위부터 누르기'],
+      ['[data-rk=vsubmit]', '③ 제출', '모두 고르면 눌러집니다. <b>제출 뒤에는 바꿀 수 없습니다</b>.', '마지막에 누르기']
+    ],
+    rkvlogin: [
+      ['#rw-e', '① 열람자 확인', '열람자로 지정된 본인 메일을 넣습니다.', '메일 입력'],
+      ['[data-rk=wotp]', '② 코드 받기', '메일로 온 6자리 코드를 넣으면 들어갑니다.', '눌러서 코드 받기']
+    ],
+    rkvreg: [
+      ['.rk-sec', '보안 장치', '개표용 열쇠는 이 PC 브라우저에만 저장되며 서버·관리자는 가질 수 없습니다.', ''],
+      ['[data-rk=wreg]', '③ 이 PC 등록', '개표할 PC에서 누릅니다. 투표가 시작된 뒤에는 등록할 수 없으니 미리 해 두십시오. 2대 이상 등록을 권합니다.', '눌러서 등록'],
+      fab
+    ],
+    rkvopen: [
+      ['[data-rk=wopen]', '개표', '마감 뒤 등록한 PC에서 누르면 이 PC에서 투표지를 풀어 집계합니다. 개표 시각과 개표자가 기록됩니다.', '마감 뒤 누르기'],
+      fab
+    ],
+    rkvres: [
+      ['#rw-res', '개표 결과', '순위·평균과 동점 처리 기준이 표시됩니다. 동점이면 규정에 따라 위원장 결정 또는 재투표로 정합니다.', ''],
+      ['[data-rk=wxlsx]', 'Excel 총괄표', '결과를 Excel로 내려받습니다. 내려받기도 기록에 남습니다.', '필요할 때 누르기'],
+      fab
+    ]
+  });
+  const rkTourAdd = ['[data-rk=new]', '순위투표(무기명)', '인사 심의·식당 고르기처럼 무기명으로 순위나 점수를 매길 때 여기서 만듭니다.', ''];
+  ['org', 'super'].forEach(k => { if (TOURS[k]) TOURS[k].splice(Math.max(0, TOURS[k].length - 1), 0, rkTourAdd); });
+  const rkTourBase = tourName;
+  tourName = function () {
+    const q = new URLSearchParams(location.search);
+    if (q.get('rk')) return $('[data-rk=votp]') ? 'rkvote' : $('.rv-s') ? 'rkscore' : $('[data-rk=pick]') ? 'rkrank' : '';
+    if (q.get('rv')) return $('#rw-e') ? 'rkvlogin' : $('#rw-res') ? 'rkvres' : $('[data-rk=wopen]:not([disabled])') ? 'rkvopen' : $('[data-rk=wreg]') ? 'rkvreg' : '';
+    if (typeof A !== 'undefined' && A.view === 'rank') return $('#rk-t') ? 'rknew' : $('[data-rk=send]') && $('.rk-sec') ? 'rkorg' : '';
+    return rkTourBase();
+  };
+}
 
 /* ── 시작 ── */
 try { if (localStorage.getItem('mp-big') === '1') document.body.classList.add('big'); } catch (e) {}
