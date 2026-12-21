@@ -158,6 +158,7 @@ td.note{color:var(--mute);font-size:13px;white-space:normal;text-align:start;min
 @media(max-width:760px){table.otab thead{display:none}table.otab,table.otab tbody,table.otab tr,table.otab td{display:block;width:auto}table.otab tr{padding:12px 0;border-bottom:1px solid var(--line)}table.otab td{border:0;padding:2px 0}table.otab td:nth-child(2){color:var(--mute);font-size:14px;word-break:break-all}table.otab td:nth-child(3){display:none}body.adm td.obtn .row2{justify-content:flex-start;margin-top:8px}.btnhelp{grid-template-columns:minmax(0,1fr);gap:0}.btnhelp dd{margin:0 0 6px}}
 @media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}.slotadd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slotadd .d,.slotadd button{grid-column:1/-1}.rs{grid-template-columns:minmax(0,1fr)}.seg button{flex:1;min-width:0}.pitem{grid-template-columns:auto minmax(0,1fr)}.pitem .tag{grid-column:2;justify-self:start}}
 .ap-opt{display:block;font-weight:400;margin:6px 0;cursor:pointer}.ap-opt input{width:auto;display:inline-block;margin:0 6px 0 0;vertical-align:middle;padding:0;min-height:0}.ap-opt .hint{display:block;margin:2px 0 0 22px}
+@media print{.top,#topx,button,.lang{display:none!important}.card{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -431,6 +432,7 @@ function renderAdmin() {
       ${p.finalSlot ? `<span class="tag ok">확정 ${esc(fD(p.finalSlot.date))} ${esc(p.finalSlot.start)}</span>` : p.status === 'closed' ? '<span class="tag off">마감</span>' : '<span class="tag">응답 받는 중</span>'}</button><button class="ghost sm pclone" data-act="lclone" data-id="${esc(p.id)}" title="제목·장소·설명·참석자를 그대로 가져와 새 조사를 만듭니다(후보 시간은 새로 정함)">복제</button></div>`; }).join('');
     app.innerHTML = `<section class="card"><div class="row"><h2 style="margin:0">일정 조사 목록</h2><span class="sp"></span>${SU && A.list.length ? `<label class="selall"><input type="checkbox" data-act="pselall"${A.sel.size && A.sel.size === A.list.length ? ' checked' : ''}> 전체 선택</label><button class="ghost danger" id="pdelsel" data-act="pdelsel"${A.sel.size ? '' : ' disabled'} title="체크한 조사를 한꺼번에 삭제합니다">선택 삭제${A.sel.size ? ` (${A.sel.size})` : ''}</button>` : ''}<button class="ghost" data-act="stats">운영 지표</button><button class="pri" data-act="new">+ 새 일정 조사</button></div>
       <div class="list" style="margin-top:16px">${items || '<div class="empty">아직 만든 일정 조사가 없습니다.</div>'}</div></section>
+      ${rkCard()}
       ${A.me && !A.me.super && BOOT.raw ? mcpGuide() : ''}
       ${A.me && A.me.super ? `<section class="card"><div class="row"><h2 style="margin:0">주최자 관리</h2><span class="sp"></span><span class="sub">주최자마다 전용 주소가 있고 자기 조사만 봅니다. 이 관리자 주소는 전체를 봅니다.</span></div>
       <dl class="btnhelp"><dt>주소 복사</dt><dd>이 주최자의 전용 관리 주소를 복사</dd><dt>주소 메일 발송</dt><dd>전용 주소와 사용 안내를 이 주최자에게 메일로 보냄</dd><dt>커넥터 주소</dt><dd>Claude 채팅에서 일정 조사를 만들 때 쓰는 커넥터용 주소 보기</dd><dt>비밀번호 설정·초기화</dt><dd>초기 비밀번호(내선번호)로 지정, 첫 로그인 때 본인이 새로 정함</dd><dt>재발급</dt><dd>전용 주소를 새로 만들고 예전 주소는 막음 (주소가 새어 나갔을 때)</dd><dt>삭제</dt><dd>이 주최자의 주소를 막음, 만든 조사는 관리자 화면에 남음</dd></dl>
@@ -929,9 +931,247 @@ function tourAuto() {
 }
 new MutationObserver(() => tourAuto()).observe(document.getElementById('app'), { childList: true });
 
+/* ── 순위투표(무기명) ── 후보 명단은 브라우저에서 암호화, 서버에는 번호만 */
+const RK = { list: null, d: null, pw: {}, busy: false };
+const RKC = {
+  b64: b => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); },
+  ub64: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
+  async key(pw, salt, it) { const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); },
+  async enc(names, pw) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), it = 200000; const k = await RKC.key(pw, salt, it); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ v: 1, c: names }))); return { s: RKC.b64(salt), iv: RKC.b64(iv), ct: RKC.b64(ct), it }; },
+  async dec(e, pw) { if (!e || !pw) return null; try { const k = await RKC.key(pw, RKC.ub64(e.s), e.it || 200000); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: RKC.ub64(e.iv) }, k, RKC.ub64(e.ct)); const o = JSON.parse(new TextDecoder().decode(pt)); return Array.isArray(o.c) ? o.c : null; } catch (x) { return null; } }
+};
+const rkSS = { get: k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} } };
+const rkTag = s => `<span class="tag ${s === 'opened' ? 'ok' : s === 'closed' ? 'off' : s === 'draft' ? 'off' : ''}">${esc({ draft: '준비 중', open: '투표 중', closed: '마감(개표 전)', opened: '개표 완료' }[s] || s)}</span>`;
+const rkCand = (names, i) => names ? names[i] : `후보 ${i + 1}`;
+const rkPwHint = '<p class="sub" style="margin:6px 0 0">비밀번호는 서버에 저장되지 않습니다. 잃어버리면 후보 이름을 되살릴 수 없으니 소집 공문 등에 적어 두십시오. 위원에게는 메일이 아닌 별도 경로(공문·회의 안내)로 알려 주십시오.</p>';
+
+/* 주최자 목록 카드 */
+function rkCard() { setTimeout(rkLoadList, 0); return `<section class="card" id="rkcard">${rkListHtml()}</section>`; }
+function rkListHtml() {
+  const l = RK.list;
+  const rows = !l ? '<div class="empty">불러오는 중…</div>' : !l.length ? '<div class="empty">아직 만든 순위투표가 없습니다. 인사 심의처럼 무기명으로 순위를 매길 때 씁니다.</div>' :
+    l.map(p => `<button class="pitem" data-rk="open" data-id="${esc(p.id)}" style="width:100%"><div><h3>${esc(p.title)}</h3><div class="meta"><span>투표 ${p.voted}명 / 위원 ${p.voters}명</span>${p.deadline ? `<span>마감 ${esc(fD(p.deadline))}</span>` : ''}${p.hasCands ? `<span>후보 ${p.n}명</span>` : '<span style="color:#b45309">후보 명단 미입력</span>'}</div></div>${rkTag(p.status)}</button>`).join('');
+  return `<div class="row"><h2 style="margin:0">순위투표 <span class="sub">(무기명)</span></h2><span class="sp"></span><button class="pri" data-rk="new">+ 새 순위투표</button></div><div class="list" style="margin-top:16px">${rows}</div>`;
+}
+async function rkLoadList() { try { RK.list = await api('apiRankList', BOOT.key); } catch (e) { RK.list = RK.list || []; } const c = $('#rkcard'); if (c) c.innerHTML = rkListHtml(); }
+
+/* 새 순위투표 */
+function rkNew() {
+  A.view = 'rank'; $('#topx').innerHTML = '<button class="lang" data-act="list">← 목록</button>';
+  $('#app').innerHTML = `<section class="card"><h2>새 순위투표 (무기명)</h2>
+    <p class="sub" style="margin-top:-4px">위원이 후보 전원에게 1위부터 순위를 매기고, 마감 뒤 열람자가 개표합니다. 누가 어떤 표를 냈는지는 어디에도 저장되지 않습니다.</p>
+    <label for="rk-t">제목<span class="req">*</span></label><input id="rk-t" placeholder="예: 제4회 직원인사심의회 승진 후보 순위 심의">
+    <label for="rk-p">목적</label><input id="rk-p" placeholder="한 줄 설명">
+    <label for="rk-ds">안내 문구</label><textarea id="rk-ds" rows="3" placeholder="위원에게 보여 줄 안내(선택). 후보 이름은 여기에 쓰지 마십시오."></textarea>
+    <label for="rk-dl">투표 마감일<span class="req">*</span></label><input id="rk-dl" type="date" min="${today()}">
+    <label for="rk-c">후보 명단<span class="req">*</span><span class="hint">한 줄에 한 명(예: 홍길동 · 국제협력팀 · 6급). 이 칸은 암호화되어 저장됩니다</span></label><textarea id="rk-c" rows="5"></textarea>
+    <div class="g2"><div><label for="rk-pw">투표 비밀번호<span class="req">*</span><span class="hint">6자 이상</span></label><input id="rk-pw" type="password" autocomplete="new-password"></div><div><label for="rk-pw2">비밀번호 확인<span class="req">*</span></label><input id="rk-pw2" type="password" autocomplete="new-password"></div></div>${rkPwHint}
+    <label for="rk-v">투표 위원<span class="req">*</span><span class="hint">한 줄에 한 명: 이름 이메일</span></label><textarea id="rk-v" rows="5" placeholder="홍길동 hong@kaist.ac.kr"></textarea>
+    <label for="rk-w">결과 열람자<span class="hint">개표·결과 확인할 사람(위원장 등) 이메일. 만든 사람(주최자) 메일은 자동 포함</span></label><input id="rk-w" placeholder="chair@kaist.ac.kr">
+    <div class="row" style="margin-top:16px"><span class="sp"></span><button data-act="list">취소</button><button class="pri" data-rk="create">만들기(메일은 아직 안 나감)</button></div></section>`;
+}
+function rkReadCands(v) { const a = String(v || '').split('\n').map(x => x.trim()).filter(Boolean); if (a.length < 2) throw new Error('후보를 2명 이상 넣어 주세요.'); if (a.length > 40) throw new Error('후보는 40명까지입니다.'); if (new Set(a).size !== a.length) throw new Error('같은 후보가 두 번 있습니다.'); return a; }
+function rkReadPw(a, b) { const p = $(a).value, q = $(b).value; if (p.length < 6) throw new Error('비밀번호는 6자 이상으로 정해 주세요.'); if (p !== q) throw new Error('두 비밀번호가 다릅니다.'); return p; }
+
+/* 상세(주최자) */
+async function rkOpen(id, keep) {
+  A.view = 'rank'; $('#topx').innerHTML = '<button class="lang" data-act="list">← 목록</button>';
+  if (!keep) $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>';
+  try { RK.d = await api('apiRankGet', BOOT.key, id); } catch (e) { return fail(e); }
+  const pw = RK.pw[id] || rkSS.get('rkpw-' + id); RK.names = pw ? await RKC.dec(RK.d.enc, pw) : null; if (pw && RK.names) RK.pw[id] = pw;
+  rkRender();
+}
+function rkRender() {
+  const d = RK.d, nm = RK.names, st = d.status, live = st === 'draft' || st === 'open';
+  const notInv = d.list.filter(v => !v.invitedAt).length;
+  const cands = !d.hasCands ? `<div class="card sub" style="background:#fff7e6">후보 명단이 아직 없습니다. 아래에서 넣어야 초대 메일을 보낼 수 있습니다.</div>
+      <label for="rk-c">후보 명단<span class="hint">한 줄에 한 명</span></label><textarea id="rk-c" rows="5"></textarea>
+      <div class="g2"><div><label for="rk-pw">투표 비밀번호</label><input id="rk-pw" type="password" autocomplete="new-password"></div><div><label for="rk-pw2">비밀번호 확인</label><input id="rk-pw2" type="password" autocomplete="new-password"></div></div>${rkPwHint}
+      <div class="row" style="margin-top:10px"><span class="sp"></span><button class="pri" data-rk="setc">후보 명단 저장</button></div>`
+    : nm ? `<ol style="margin:6px 0 0;padding-left:22px">${nm.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`
+    : `<div class="row"><input id="rk-pwi" type="password" placeholder="투표 비밀번호를 넣으면 후보 이름이 보입니다" style="flex:1;min-width:200px"><button data-rk="unlock">보기</button></div><p class="sub">후보 ${d.n}명</p>`;
+  const vrows = d.list.map(v => `<tr><td><b>${esc(v.name || '—')}</b></td><td>${esc(v.email)}</td><td>${v.voted ? '<span class="tag ok">투표함</span>' : v.invitedAt ? '<span class="tag">대기</span>' : '<span class="tag off">미발송</span>'}</td>
+    <td>${v.excl.length ? `<span class="sub">제척: ${esc(v.excl.map(i => rkCand(nm, i)).join(', '))}</span> ` : ''}${live && !v.voted && d.hasCands ? `<button class="ghost sm" data-rk="excl" data-id="${esc(v.token)}">제척</button>` : ''}${live && !v.voted ? `<button class="ghost sm danger" data-rk="vdel" data-id="${esc(v.token)}">빼기</button>` : ''}</td></tr>`).join('');
+  $('#app').innerHTML = `<section class="card"><div class="row"><h2 style="margin:0">${esc(d.title)}</h2>${rkTag(st)}<span class="sp"></span><span class="sub">무기명 순위투표</span></div>
+    ${d.purpose ? `<p style="margin:8px 0 0">${esc(d.purpose)}</p>` : ''}${d.desc ? `<p class="sub" style="white-space:pre-wrap">${esc(d.desc)}</p>` : ''}
+    <div class="stat" style="margin-top:12px"><div><b>${d.voted}/${d.invited || d.voters}</b><span>투표 / 초대</span></div><div><b>${d.deadline ? esc(fD(d.deadline)) : '—'}</b><span>마감</span></div><div><b>${d.n || '—'}</b><span>후보</span></div></div>
+    <div class="row" style="margin-top:14px">
+      ${st !== 'opened' && st !== 'closed' ? `<button data-rk="test">미리보기 메일</button><button class="pri" data-rk="send"${notInv && d.hasCands ? '' : ' disabled'}>초대 메일 보내기${notInv ? ` (${notInv}명)` : ''}</button>` : ''}
+      ${st === 'open' ? `<button data-rk="remind">리마인드</button><button data-rk="close">지금 마감</button>` : ''}
+      ${st === 'closed' ? `<button data-rk="reopen">다시 열기</button>` : ''}
+      <span class="sp"></span><a href="${esc(d.viewUrl)}" target="_blank" rel="noopener"><button class="ghost">결과 화면(열람자)</button></a><button class="ghost danger" data-rk="del">삭제</button></div>
+    <p class="sub" style="margin:10px 0 0">결과는 마감 뒤 열람자(${esc(d.viewers.join(', '))})가 메일 확인 코드로 들어가 '개표'해야 열립니다. 주최자 화면에서는 투표율만 보입니다. 투표지는 개표 후 ${d.days.ballot}일, 결과·기록은 ${d.days.keep}일 뒤 자동 파기됩니다.</p></section>
+    <section class="card"><h2>후보 명단 <span class="sub">(암호화 저장)</span></h2>${cands}</section>
+    <section class="card"><div class="row"><h2 style="margin:0">위원 ${d.list.length}명</h2><span class="sp"></span>${live ? '<button class="ghost sm" data-rk="edit">마감일·열람자 수정</button>' : ''}</div>
+      <div class="scroll" style="margin-top:10px"><table class="inv"><thead><tr><th>이름</th><th>이메일</th><th>상태</th><th></th></tr></thead><tbody>${vrows}</tbody></table></div>
+      ${live ? `<div class="row" style="margin-top:10px"><textarea id="rk-add" rows="2" placeholder="위원 추가: 이름 이메일 (한 줄에 한 명)" style="flex:1;min-width:220px"></textarea><button data-rk="vadd">추가</button></div>` : ''}
+      <p class="sub">'제척'은 이해관계가 있는 후보를 그 위원의 투표지에서 빼는 기능입니다(투표 전만). 빠진 후보는 받은 표만으로 평균을 냅니다.</p></section>`;
+}
+
+/* 위원 투표 화면 (?rk=) */
+const RV = { d: null, names: null, order: [], code: '', editing: false };
+async function rkVoteBoot(tok) {
+  RV.tok = tok; head('심의 투표', ''); $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>';
+  try { RV.d = await api('apiRankVoteGet', tok); } catch (e) { $('#app').innerHTML = `<div class="card empty">${esc(errMsg(e))}</div>`; return; }
+  if (RV.d.org && window.brand) try { brand(RV.d.org); } catch (e) {}
+  head(RV.d.title, RV.d.purpose || '');
+  const pw = rkSS.get('rkpw-v-' + tok); if (pw) RV.names = await RKC.dec(RV.d.enc, pw);
+  rkVoteRender();
+}
+function rkVoteRender() {
+  const d = RV.d, app = $('#app');
+  const info = `<section class="card">${d.desc ? `<p style="white-space:pre-wrap;margin:0 0 10px">${esc(d.desc)}</p>` : ''}<div class="row"><span>${d.name ? `<b>${esc(d.name)}</b> 위원님` : ''}</span><span class="sp"></span>${d.deadline ? `<span class="tag">마감 ${esc(fD(d.deadline))}</span>` : ''}</div>
+    <p class="sub" style="margin:10px 0 0">무기명 투표입니다. 투표지에는 누가 냈는지 저장되지 않으며 주최자·관리자도 개인별 투표를 볼 수 없습니다. 문의: ${esc(d.contact || '')}</p></section>`;
+  if (d.status === 'draft') return app.innerHTML = info + '<div class="card empty">아직 투표가 시작되지 않았습니다.</div>';
+  if (d.status !== 'open') return app.innerHTML = info + `<div class="card empty">투표가 마감되었습니다.${d.voted ? ' 투표해 주셔서 감사합니다.' : ''}</div>`;
+  if (RV.code && !RV.editing) return app.innerHTML = info + `<section class="card" style="text-align:center"><h2>투표를 마쳤습니다</h2><p>마감 전에 고치려면 아래 <b>수정 코드</b>가 필요합니다. 적어 두십시오(다시 볼 수 없습니다).</p><p style="font-size:34px;font-weight:800;letter-spacing:8px;color:var(--blue);margin:8px 0">${esc(RV.code)}</p><p class="sub">이 코드는 서버에 암호화된 형태로만 있어 누구의 표인지 알 수 없습니다.</p></section>`;
+  if (!RV.names) return app.innerHTML = info + `<section class="card"><h2>투표 비밀번호</h2><p class="sub" style="margin-top:-4px">후보 명단은 암호로 보호되어 있습니다. 주최 측이 공문·회의 안내 등으로 알려 드린 비밀번호를 넣어 주십시오.</p><div class="row"><input id="rv-pw" type="password" autocomplete="off" style="flex:1;min-width:200px"><button class="pri" data-rk="vunlock">확인</button></div></section>`;
+  if (d.voted && !RV.editing) return app.innerHTML = info + `<section class="card"><h2>이미 투표하셨습니다</h2><p class="sub" style="margin-top:-4px">고치려면 제출 때 받은 6자리 수정 코드를 넣어 주십시오.</p><div class="row"><input id="rv-code" inputmode="numeric" maxlength="6" placeholder="수정 코드" style="flex:1;min-width:160px"><button data-rk="vload">불러오기</button></div></section>`;
+  const all = [...Array(d.n).keys()].filter(i => !d.excl.includes(i)), pool = all.filter(i => !RV.order.includes(i));
+  app.innerHTML = info + `<section class="card"><h2>순위 매기기</h2><p class="sub" style="margin-top:-4px">${pool.length ? `1위로 생각하는 후보부터 차례로 눌러 주십시오. (${RV.order.length + 1}위를 고를 차례)` : '모든 후보의 순위를 매겼습니다. ↑↓로 바꾸거나 제출해 주십시오.'}</p>
+    ${pool.length ? `<div class="row" style="margin:10px 0 14px">${pool.map(i => `<button data-rk="pick" data-id="${i}" style="background:var(--blue2);border-color:transparent">${esc(rkCand(RV.names, i))}</button>`).join('')}</div>` : ''}
+    <ol style="list-style:none;margin:0;padding:0;display:grid;gap:8px">${RV.order.map((i, k) => `<li class="row" style="border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;flex-wrap:nowrap"><b style="flex:none;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center">${k + 1}</b><span style="flex:1;font-weight:600">${esc(rkCand(RV.names, i))}</span><button class="sm" data-rk="up" data-id="${k}" aria-label="위로"${k ? '' : ' disabled'}>↑</button><button class="sm" data-rk="down" data-id="${k}" aria-label="아래로"${k < RV.order.length - 1 ? '' : ' disabled'}>↓</button><button class="sm ghost" data-rk="unpick" data-id="${k}" aria-label="빼기">✕</button></li>`).join('')}</ol>
+    <div class="row" style="margin-top:16px">${RV.order.length ? '<button class="ghost" data-rk="reset">처음부터</button>' : ''}${RV.editing ? '<button class="ghost" data-rk="vcancel">취소</button>' : ''}<span class="sp"></span><button class="pri" data-rk="vsubmit"${pool.length ? ' disabled' : ''}>${RV.editing ? '수정 제출' : '제출'}</button></div></section>`;
+}
+
+/* 열람자 화면 (?rv=) */
+const RW = { id: '', sess: '', d: null, names: null };
+async function rkViewBoot(id) {
+  RW.id = id; RW.sess = rkSS.get('rks-' + id); head('순위투표 결과 열람', '지정된 열람자만 볼 수 있습니다');
+  if (!RW.sess) return rkViewLogin();
+  await rkViewLoad();
+}
+function rkViewLogin(msg) {
+  $('#app').innerHTML = `<section class="card"><h2>열람자 확인</h2>${msg ? `<p style="color:#c62828">${esc(msg)}</p>` : ''}<p class="sub" style="margin-top:-4px">열람자로 지정된 메일 주소를 넣으면 확인 코드를 보내 드립니다.</p>
+    <div class="row"><input id="rw-e" type="email" placeholder="name@kaist.ac.kr" style="flex:1;min-width:220px"><button data-rk="wotp">코드 받기</button></div>
+    <div id="rw-box" hidden><p class="sub" id="rw-msg"></p><div class="row"><input id="rw-c" inputmode="numeric" maxlength="6" placeholder="6자리 코드" style="flex:1;min-width:160px"><button class="pri" data-rk="wlogin">확인</button></div></div></section>`;
+}
+async function rkViewLoad() {
+  $('#app').innerHTML = '<div class="card empty">불러오는 중…</div>';
+  try { RW.d = await api('apiRankView', RW.id, RW.sess); } catch (e) { rkSS.set('rks-' + RW.id, ''); RW.sess = ''; return rkViewLogin(errMsg(e)); }
+  head(RW.d.title, '순위투표 결과 열람 · ' + RW.d.me);
+  const pw = rkSS.get('rkpw-w-' + RW.id); if (pw) RW.names = await RKC.dec(RW.d.enc, pw);
+  rkViewRender();
+}
+function rkViewRender() {
+  const d = RW.d, nm = RW.names, r = d.result;
+  const unlock = nm ? '' : `<section class="card"><h2>후보 이름 보기</h2><p class="sub" style="margin-top:-4px">서버에는 후보 번호만 있습니다. 투표 비밀번호를 넣으면 이 화면에서만 이름으로 바뀝니다.</p><div class="row"><input id="rw-pw" type="password" style="flex:1;min-width:200px"><button data-rk="wunlock">확인</button></div></section>`;
+  const head1 = `<section class="card"><div class="row"><h2 style="margin:0">${esc(d.title)}</h2>${rkTag(d.status)}</div>
+    <div class="stat" style="margin-top:12px"><div><b>${d.voted}/${d.invited}</b><span>투표 / 초대 위원</span></div><div><b>${d.n}</b><span>후보</span></div><div><b>${d.deadline ? esc(fD(d.deadline)) : '—'}</b><span>마감</span></div></div>
+    ${d.status === 'open' || d.status === 'draft' ? `<p class="sub">투표 중입니다. 마감(마감일 경과 또는 주최자의 '지금 마감') 뒤 개표할 수 있습니다.${d.notVoted.length ? ` 미투표: ${esc(d.notVoted.join(', '))}` : ''}</p>` : ''}
+    ${d.status === 'closed' ? `<p>마감되었습니다. 개표하면 결과가 확정되고 더는 투표·수정할 수 없습니다. 개표 시각과 개표자가 기록됩니다.${d.notVoted.length ? `<br><span class="sub">미투표: ${esc(d.notVoted.join(', '))}</span>` : ''}</p><div class="row"><span class="sp"></span><button class="pri" data-rk="wopen">개표</button></div>` : ''}</section>`;
+  let res = '';
+  if (r) {
+    const tie = r.rows.some(x => x.tie);
+    res = `<section class="card" id="rw-res"><div class="row"><h2 style="margin:0">개표 결과</h2><span class="sp"></span><button data-rk="wxlsx">Excel 내려받기</button><button class="ghost" data-rk="wprint">인쇄</button></div>
+      <p class="sub">투표 ${r.ballots}명 / 초대 위원 ${r.voters}명 · 개표 ${esc(r.at)} · ${esc(r.by)}</p>
+      <div class="scroll"><table class="inv"><thead><tr><th>순위</th><th>후보</th><th>평균 순위</th><th>보르다 점수</th><th>1순위 득표</th><th>받은 표</th></tr></thead><tbody>
+      ${r.rows.map(x => `<tr><td><b>${x.rank}</b>${x.tie ? ' <span class="tag" style="background:#fde4e4;color:#c62828">동점</span>' : ''}</td><td>${esc(rkCand(nm, x.idx))}</td><td>${x.avg ?? '—'}</td><td>${x.borda}${x.votes !== r.ballots ? ` <span class="sub">(평균 ${x.bordaAvg})</span>` : ''}</td><td>${x.first}</td><td>${x.votes}</td></tr>`).join('')}</tbody></table></div>
+      <p class="sub">집계 기준: ${esc(r.rule)}</p>
+      ${r.notes.length ? `<p class="sub">동점 처리: ${esc(r.notes.map(t => `${rkCand(nm, t.a)}·${rkCand(nm, t.b)} 평균 순위 같음 → ${t.by}로 결정`).join(' / '))}</p>` : ''}
+      ${tie ? '<p style="color:#c62828"><b>동점 후보가 있습니다.</b> 규정에 따라 위원장 결정 또는 재투표로 정해 주십시오.</p>' : ''}
+      ${d.excl.length ? `<p class="sub">제척: ${esc(d.excl.map(e => `${e.name} → ${e.idx.map(i => rkCand(nm, i)).join(', ')}`).join(' / '))}</p>` : ''}</section>`;
+  }
+  const log = `<section class="card"><h2>열람·처리 기록</h2><div class="scroll"><table class="inv"><tbody>${d.log.slice().reverse().map(l => `<tr><td class="sub">${esc(l.at)}</td><td>${esc(l.action)}</td><td>${esc(l.who)}</td><td class="sub">${esc(l.detail)}</td></tr>`).join('')}</tbody></table></div><p class="sub">열람자: ${esc(d.viewers.join(', '))}</p></section>`;
+  $('#app').innerHTML = head1 + unlock + res + log;
+}
+
+/* Excel(xlsx) — 압축 없이 직접 만듦 */
+function rkXlsx(rows) {
+  const enc = new TextEncoder(), x = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const col = i => String.fromCharCode(65 + i);
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, j) => typeof v === 'number' ? `<c r="${col(j)}${i + 1}"><v>${v}</v></c>` : `<c r="${col(j)}${i + 1}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const files = [
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="총괄표" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+    ['xl/worksheets/sheet1.xml', sheet]
+  ].map(([n, s]) => [enc.encode(n), enc.encode(s)]);
+  const T = rkXlsx.t || (rkXlsx.t = [...Array(256).keys()].map(n => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
+  const crc = b => { let c = 0xFFFFFFFF; for (const v of b) c = T[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const parts = [], cen = []; let off = 0;
+  const u16 = v => [v & 255, (v >> 8) & 255], u32 = v => [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255];
+  for (const [n, d] of files) {
+    const c = crc(d), h = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0)];
+    parts.push(new Uint8Array(h), n, d);
+    cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), n);
+    off += h.length + n.length + d.length;
+  }
+  const cl = cen.reduce((s, b) => s + b.length, 0);
+  return new Blob([...parts, ...cen, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cl), ...u32(off), ...u16(0)])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+/* 시작: ?rk=, ?rv= */
+function rkBoot() {
+  const q = new URLSearchParams(location.search), t = (q.get('rk') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 64), v = (q.get('rv') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
+  if (t) { rkVoteBoot(t); return true; }
+  if (v) { rkViewBoot(v); return true; }
+  return false;
+}
+
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-rk]'); if (!b) return;
+  const a = b.dataset.rk, id = b.dataset.id;
+  const run = async (fn, okMsg) => { b.disabled = true; try { const r = await fn(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg); return r; } catch (e) { toast(errMsg(e)); throw e; } finally { b.disabled = false; } };
+  /* 위원 */
+  if (a === 'vunlock') { const pw = $('#rv-pw').value; const n = await RKC.dec(RV.d.enc, pw); if (!n) return toast('비밀번호가 맞지 않습니다.'); RV.names = n; rkSS.set('rkpw-v-' + RV.tok, pw); return rkVoteRender(); }
+  if (a === 'pick') { RV.order.push(+id); return rkVoteRender(); }
+  if (a === 'unpick') { RV.order.splice(+id, 1); return rkVoteRender(); }
+  if (a === 'up' || a === 'down') { const k = +id, j = a === 'up' ? k - 1 : k + 1; [RV.order[k], RV.order[j]] = [RV.order[j], RV.order[k]]; return rkVoteRender(); }
+  if (a === 'reset') { RV.order = []; return rkVoteRender(); }
+  if (a === 'vcancel') { RV.editing = false; RV.order = []; return rkVoteRender(); }
+  if (a === 'vload') { const c = ($('#rv-code').value || '').trim(); if (!/^\d{6}$/.test(c)) return toast('6자리 숫자를 넣어 주세요.'); try { RV.order = await run(() => api('apiRankVoteLoad', RV.tok, c)); RV.code = c; RV.editing = true; rkVoteRender(); } catch (e) {} return; }
+  if (a === 'vsubmit') { return modal(`<h2>최종 확인</h2><ol>${RV.order.map(i => `<li>${esc(rkCand(RV.names, i))}</li>`).join('')}</ol><p class="sub">제출하면 수정 코드가 나옵니다. 코드 없이는 고칠 수 없습니다.</p><div class="row"><span class="sp"></span><button data-act="close">돌아가기</button><button class="pri" data-rk="vsend">제출</button></div>`); }
+  if (a === 'vsend') { try { const r = await run(() => api('apiRankVoteSave', RV.tok, RV.order, RV.editing ? RV.code : '')); closeModal(); RV.code = r.code; RV.editing = false; RV.d.voted = true; RV.order = []; toast(r.edited ? '수정했습니다.' : '제출했습니다.'); rkVoteRender(); } catch (e) {} return; }
+  /* 열람자 */
+  if (a === 'wotp') { const e = ($('#rw-e').value || '').trim(); if (!/@/.test(e)) return toast('메일 주소를 넣어 주세요.'); try { const m = await run(() => api('apiRankViewOtp', RW.id, e)); $('#rw-box').hidden = false; $('#rw-msg').textContent = m; $('#rw-c').focus(); } catch (x) {} return; }
+  if (a === 'wlogin') { try { RW.sess = await run(() => api('apiRankViewLogin', RW.id, $('#rw-e').value, ($('#rw-c').value || '').trim())); rkSS.set('rks-' + RW.id, RW.sess); rkViewLoad(); } catch (x) {} return; }
+  if (a === 'wunlock') { const pw = $('#rw-pw').value; const n = await RKC.dec(RW.d.enc, pw); if (!n) return toast('비밀번호가 맞지 않습니다.'); RW.names = n; rkSS.set('rkpw-w-' + RW.id, pw); return rkViewRender(); }
+  if (a === 'wopen') { return modal('<h2>개표할까요?</h2><p>개표하면 결과가 확정되어 더는 투표·수정할 수 없고, 개표 시각과 개표자가 기록됩니다.</p><div class="row"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="wopen2">개표</button></div>'); }
+  if (a === 'wopen2') { try { await run(() => api('apiRankOpen', RW.id, RW.sess)); closeModal(); rkViewLoad(); } catch (x) {} return; }
+  if (a === 'wxlsx') {
+    const d = RW.d, r = d.result, nm = RW.names; if (!nm && !confirm('후보 이름 없이(번호로) 내려받을까요? 이름을 넣으려면 먼저 투표 비밀번호를 넣으세요.')) return;
+    const rows = [[d.title], ['투표 ' + r.ballots + '명 / 초대 위원 ' + r.voters + '명', '개표 ' + r.at, r.by], [], ['순위', '후보', '평균 순위', '보르다 점수', '보르다 평균', '1순위 득표', '받은 표', '비고']]
+      .concat(r.rows.map(x => [x.rank, rkCand(nm, x.idx), x.avg ?? '', x.borda, x.bordaAvg ?? '', x.first, x.votes, x.tie ? '동점' : '']))
+      .concat([[], ['집계 기준: ' + r.rule]], r.notes.map(t => ['동점 처리: ' + rkCand(nm, t.a) + '·' + rkCand(nm, t.b) + ' → ' + t.by]), [['개인별 투표지는 무기명으로 저장되어 포함되지 않음']]);
+    const u = URL.createObjectURL(rkXlsx(rows)), l = document.createElement('a'); l.href = u; l.download = '순위투표_총괄표_' + today().replace(/-/g, '').slice(2) + '.xlsx'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    api('apiRankViewLog', RW.id, RW.sess, 'Excel 내려받기').catch(() => {}); return;
+  }
+  if (a === 'wprint') { api('apiRankViewLog', RW.id, RW.sess, '인쇄').catch(() => {}); return window.print(); }
+  /* 주최자 */
+  if (BOOT.mode !== 'admin') return;
+  if (a === 'new') return rkNew();
+  if (a === 'open') return rkOpen(id);
+  if (a === 'create') {
+    try {
+      const t = $('#rk-t').value.trim(), dl = $('#rk-dl').value; if (!t) throw new Error('제목을 넣어 주세요.'); if (!dl) throw new Error('투표 마감일을 정해 주세요.');
+      const c = rkReadCands($('#rk-c').value), pw = rkReadPw('#rk-pw', '#rk-pw2'); if (!$('#rk-v').value.trim()) throw new Error('투표 위원을 넣어 주세요.');
+      b.disabled = true; toast('후보 명단을 암호화하는 중…'); const enc = await RKC.enc(c, pw);
+      const nid = await api('apiRankCreate', BOOT.key, { title: t, purpose: $('#rk-p').value, desc: $('#rk-ds').value, deadline: dl, voters: $('#rk-v').value, viewers: $('#rk-w').value, enc, n: c.length });
+      RK.pw[nid] = pw; rkSS.set('rkpw-' + nid, pw); RK.list = null; toast('만들었습니다. 미리보기 메일로 확인한 뒤 초대 메일을 보내십시오.'); return rkOpen(nid);
+    } catch (e) { b.disabled = false; return toast(errMsg(e)); }
+  }
+  const pid = RK.d && RK.d.id; if (!pid) return;
+  if (a === 'unlock') { const pw = $('#rk-pwi').value; const n = await RKC.dec(RK.d.enc, pw); if (!n) return toast('비밀번호가 맞지 않습니다.'); RK.names = n; RK.pw[pid] = pw; rkSS.set('rkpw-' + pid, pw); return rkRender(); }
+  if (a === 'setc') { try { const c = rkReadCands($('#rk-c').value), pw = rkReadPw('#rk-pw', '#rk-pw2'); const enc = await RKC.enc(c, pw); RK.d = await run(() => api('apiRankUpdate', BOOT.key, pid, { enc, n: c.length }), '후보 명단을 저장했습니다.'); RK.pw[pid] = pw; rkSS.set('rkpw-' + pid, pw); RK.names = c; rkRender(); } catch (e) { toast(errMsg(e)); } return; }
+  if (a === 'test') { try { await run(() => api('apiRankTestMail', BOOT.key, pid), to => `${to}로 미리보기를 보냈습니다.`); } catch (e) {} return; }
+  if (a === 'send') { const l = RK.d.list.filter(v => !v.invitedAt); return modal(`<h2>초대 메일을 보낼까요?</h2><p>${l.length}명에게 보냅니다. 메일에는 후보 명단과 비밀번호가 들어가지 않습니다.</p><p class="sub">${esc(l.map(v => (v.name ? v.name + ' ' : '') + v.email).join(', '))}</p><p><b>투표 비밀번호는 별도로(공문·회의 안내 등) 위원에게 알려 주십시오.</b></p><div class="row"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="send2">보내기</button></div>`); }
+  if (a === 'send2') { try { await run(() => api('apiRankSend', BOOT.key, pid), n => `${n}명에게 보냈습니다.`); closeModal(); rkOpen(pid, true); } catch (e) {} return; }
+  if (a === 'remind') { try { await run(() => api('apiRankRemind', BOOT.key, pid), n => n ? `${n}명에게 다시 알렸습니다.` : '보낼 사람이 없습니다.'); rkOpen(pid, true); } catch (e) {} return; }
+  if (a === 'close' || a === 'reopen') { try { await run(() => api('apiRankSetStatus', BOOT.key, pid, a === 'close' ? 'closed' : 'open'), a === 'close' ? '마감했습니다. 열람자가 결과 화면에서 개표할 수 있습니다.' : '다시 열었습니다.'); rkOpen(pid, true); } catch (e) {} return; }
+  if (a === 'del') { if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = '정말 삭제?'; setTimeout(() => { b.dataset.arm = ''; b.textContent = '삭제'; }, 3000); return; } try { await run(() => api('apiRankDelete', BOOT.key, pid), '삭제했습니다(투표지 즉시 파기).'); RK.list = null; adminGo('list'); } catch (e) {} return; }
+  if (a === 'vadd') { try { await run(() => api('apiRankAddVoters', BOOT.key, pid, $('#rk-add').value), n => `${n}명을 더했습니다.`); rkOpen(pid, true); } catch (e) {} return; }
+  if (a === 'vdel') { try { await run(() => api('apiRankRemoveVoter', BOOT.key, pid, id), '뺐습니다.'); rkOpen(pid, true); } catch (e) {} return; }
+  if (a === 'excl') { const v = RK.d.list.find(x => x.token === id); if (!RK.names) return toast('먼저 후보 명단에서 비밀번호를 넣어 이름을 보이게 해 주세요.'); return modal(`<h2>제척 · ${esc(v.name || v.email)}</h2><p class="sub">이 위원의 투표지에서 뺄 후보를 고르십시오(이해관계·본인 등).</p>${RK.names.map((n, i) => `<label class="ap-opt"><input type="checkbox" class="rkx" value="${i}"${v.excl.includes(i) ? ' checked' : ''}> ${esc(n)}</label>`).join('')}<div class="row"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="excl2" data-id="${esc(id)}">저장</button></div>`); }
+  if (a === 'excl2') { const idx = [...document.querySelectorAll('.rkx:checked')].map(x => +x.value); try { await run(() => api('apiRankSetExcl', BOOT.key, pid, id, idx), '저장했습니다.'); closeModal(); rkOpen(pid, true); } catch (e) {} return; }
+  if (a === 'edit') { return modal(`<h2>마감일·열람자 수정</h2><label for="rk-edl">투표 마감일</label><input id="rk-edl" type="date" min="${today()}" value="${esc(RK.d.deadline || '')}"><label for="rk-ew">결과 열람자 (쉼표로 구분)</label><input id="rk-ew" value="${esc(RK.d.viewers.join(', '))}"><div class="row" style="margin-top:14px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="edit2">저장</button></div>`); }
+  if (a === 'edit2') { try { RK.d = await run(() => api('apiRankUpdate', BOOT.key, pid, { deadline: $('#rk-edl').value, viewers: $('#rk-ew').value }), '저장했습니다.'); closeModal(); rkOpen(pid, true); } catch (e) {} return; }
+});
+
 /* ── 시작 ── */
 try { if (localStorage.getItem('mp-big') === '1') document.body.classList.add('big'); } catch (e) {}
-if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
+if (rkBoot()) {} else if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
 else if (BOOT.mode === 'zoomcb') { head('Zoom 연결', ''); $('#app').innerHTML = '<div class="card empty">Zoom 연결 중…</div>'; (async () => { try { const u = await api('apiZoomCallback', BOOT.code, BOOT.state); $('#app').innerHTML = `<div class="card empty">Zoom 연결이 끝났습니다${u ? ` (${esc(u)})` : ''}. 이 창을 닫고 관리자 화면을 새로고침하세요.</div>`; } catch (e) { fail(e); } history.replaceState(null, '', location.pathname); })(); }
 else if (BOOT.mode === 'admin') { document.body.classList.add('adm'); BOOT.raw = BOOT.key; let s0 = ''; try { s0 = localStorage.getItem('mp-s-' + BOOT.raw) || ''; } catch (e) {} if (s0) BOOT.key = BOOT.raw + '.' + s0; adminGo('list'); bkLoad(); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
 else if (BOOT.mode === 'apply' && !DEPT_) renderApply();
