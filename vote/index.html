@@ -98,8 +98,8 @@ body.screen .bar .tr{height:26px}
 <main class="main" id="app"><div class="card empty">불러오는 중…</div></main>
 <div class="toast" id="toast" role="status"></div>
 <script>
-/* ▼ Apps Script 웹 앱 URL(…/exec)을 넣으세요. vote/apps-script/Code.gs 참고 */
-const API = 'https://script.google.com/macros/s/AKfycbz3QXopwukbnDNT4-MIcBvxJYd68ItcYK2zP7SnEA_sOBSgVsDVUwiQwuIIoCjpmlgp/exec';
+/* ▼ 중앙 Apps Script 웹 앱 URL(…/exec). vote/apps-script/Code.gs 참고 */
+const CENTRAL = 'https://script.google.com/macros/s/AKfycbz3QXopwukbnDNT4-MIcBvxJYd68ItcYK2zP7SnEA_sOBSgVsDVUwiQwuIIoCjpmlgp/exec';
 
 {
 const $ = s => document.querySelector(s);
@@ -108,20 +108,36 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); };
 const errMsg = e => String((e && e.message) || e || '').replace(/^Error:\s*/, '');
 const head = (t, l) => { $('#ttl').textContent = t; $('#lead').textContent = l || ''; document.title = t === '투표 앱' ? t : t + ' · 투표 앱'; };
+const org = n => { if (n) $('#org').textContent = n; };
 const Q = new URLSearchParams(location.search);
-const ENDPOINT = API || (window.VOTE_API_OVERRIDE || '');
-async function api(fn, ...args) {
+/* 부서 주소(?d=코드): 간편형은 중앙 서버에 부서 코드를 붙여 호출, 설치형은 부서 서버로 호출 */
+const DEPT = (Q.get('d') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20).toLowerCase();
+const ROOT = window.VOTE_API_OVERRIDE || CENTRAL;
+let EP = ROOT, DCTX = DEPT;
+async function rpc(url, fn, args, d) {
   let r;
   try {
-    const res = await fetch(ENDPOINT, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) });
+    const res = await fetch(url, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args, d }) });
     r = await res.json();
   } catch (e) { throw new Error('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
   if (r.err) throw new Error(r.err);
   return r.ok;
 }
+async function resolveDept() {
+  if (!DEPT) return;
+  const ck = 'vt-dx-' + DEPT;
+  const fresh = rpc(ROOT, 'apiDeptResolve', [DEPT], '').then(x => { try { localStorage.setItem(ck, JSON.stringify(x)); } catch (e) {} return x; });
+  let x = null; try { x = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) {}
+  if (x) fresh.catch(() => {}); else x = await fresh;
+  if (x.url) { EP = x.url; DCTX = ''; }
+  org(x.name);
+}
+const api = (fn, ...args) => rpc(EP, fn, args, DCTX);
+const IS_CENTRAL = !DEPT;
 const base = location.origin + location.pathname;
-const voteUrl = id => `${base}?v=${id}`;
-const screenUrl = id => `${base}?v=${id}&screen=1`;
+const dq = DEPT ? `d=${DEPT}&` : '';
+const voteUrl = id => `${base}?${dq}v=${id}`;
+const screenUrl = id => `${base}?${dq}v=${id}&screen=1`;
 const fDL = s => { if (!s) return ''; const [d, t] = s.split('T'); const [y, m, dd] = d.split('-').map(Number); const w = '일월화수목금토'[new Date(y, m - 1, dd).getDay()]; return `${y}. ${m}. ${dd}.(${w}) ${t}`; };
 const RULE = { simple: '찬성이 반대보다 많으면 가결', majority: '찬성이 투표자 과반이면 가결', twothirds: '찬성이 투표자 3분의 2 이상이면 가결' };
 const SHOW = { live: '투표 중 실시간 공개', closed: '마감 후 공개', admin: '관리자만 보기' };
@@ -180,7 +196,7 @@ function voterId(id) {
 async function voterPage(id) {
   const vid = voterId(id);
   const [v, mine] = await Promise.all([api('apiVote', id), api('apiMyBallot', id, vid)]);
-  head(v.title, v.desc);
+  head(v.title, v.desc); org(v.org);
   const S = { yn: mine && v.type === 'yesno' ? mine.choice : null, rank: mine && v.type === 'rank' ? mine.choice.slice() : [], name: (mine && mine.name) || localStorage.getItem('vt-name') || '', saved: !!mine };
   const info = [v.type === 'yesno' ? '찬반 투표' : '순위 투표', v.anon ? '무기명' : '기명', v.deadline ? '마감 ' + fDL(v.deadline) : '', SHOW[v.show]].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join(' ');
   function form() {
@@ -241,26 +257,61 @@ async function voterPage(id) {
 async function screenPage(id) {
   document.body.classList.add('screen');
   const v = await api('apiVote', id);
-  head(v.title, '');
+  head(v.title, ''); org(v.org);
   const refresh = async () => { const t = await api('apiTally', id, Q.get('k') || ''); app.innerHTML = resultsCard(v, t, `<p class="sub" style="margin-top:16px">투표 링크: ${esc(voteUrl(id))}</p>`); };
   await refresh(); poll(refresh, 3000);
 }
 
 /* ── 관리자 화면 ── */
 async function adminPage(key) {
-  head('투표 관리', '투표를 만들고 링크를 공유하세요. 집계는 실시간으로 갱신됩니다.');
-  await api('apiAdminCheck', key);
+  const me = await api('apiAdminMe', key);
+  org(me.org);
+  head('투표 관리', me.role === 'owner' ? '투표를 만들고 링크를 공유하세요. 부서 직원을 주최자로 추가할 수 있습니다.' : `${me.name}님의 투표입니다. 집계는 실시간으로 갱신됩니다.`);
+  try { history.replaceState(null, '', location.pathname + '?' + dq + 'admin=' + encodeURIComponent(key)); } catch (e) {}
   const draft = { type: 'yesno' };
   async function list() {
     const vs = await api('apiAdminList', key);
     return `<div class="card"><div class="row"><h2 style="margin:0">내 투표</h2><span class="sp"></span><button class="pri" data-a="new">＋ 새 투표</button></div>
       <div class="list" style="margin-top:14px">${vs.length ? vs.map(v => `<div class="item"><div class="row"><h3>${esc(v.title)}</h3><span class="sp"></span>
         ${v.open ? '<span class="tag ok">진행 중</span>' : '<span class="tag off">마감</span>'}</div>
-        <div class="sub">${v.type === 'yesno' ? '찬반' : '순위'} · 참여 ${v.count}명${v.deadline ? ' · 마감 ' + esc(fDL(v.deadline)) : ''} · ${esc(SHOW[v.show])}</div>
+        <div class="sub">${v.type === 'yesno' ? '찬반' : '순위'}${me.role === 'owner' && !v.mine && v.byName ? ' · 주최 ' + esc(v.byName) : ''} · 참여 ${v.count}명${v.deadline ? ' · 마감 ' + esc(fDL(v.deadline)) : ''} · ${esc(SHOW[v.show])}</div>
         <div class="row" style="margin-top:8px"><button class="sm" data-a="res" data-id="${v.id}">집계 보기</button><button class="sm" data-a="copy" data-id="${v.id}">투표 링크 복사</button>
         <button class="sm" data-a="screen" data-id="${v.id}">전광판</button>
         ${v.status === 'open' ? `<button class="sm" data-a="close" data-id="${v.id}">마감</button>` : `<button class="sm" data-a="reopen" data-id="${v.id}">다시 열기</button>`}
-        <button class="sm danger" data-a="del" data-id="${v.id}">삭제</button></div></div>`).join('') : '<p class="empty">아직 만든 투표가 없습니다.</p>'}</div></div>`;
+        <button class="sm danger" data-a="del" data-id="${v.id}">삭제</button></div></div>`).join('') : '<p class="empty">아직 만든 투표가 없습니다.</p>'}</div></div>`
+      + (me.role === 'owner' ? `<div class="card" id="orgc">${await orgHtml()}</div>` : '')
+      + (me.super && IS_CENTRAL ? `<div class="card" id="deptc">${await deptHtml()}</div>` : '');
+  }
+  /* 부서 내 주최자 */
+  async function orgHtml() {
+    const l = await api('apiOrgList', key);
+    return `<h2>주최자 관리</h2><p class="sub">부서 직원을 주최자로 추가하면 각자 자기 주소로 투표를 만들고 관리합니다. 부서 관리자(나)는 모든 투표를 봅니다.</p>
+      <div class="list" style="margin:12px 0">${l.length ? l.map(m => `<div class="item"><div class="row"><b>${esc(m.name)}</b><span class="sub">${esc(m.email)}</span><span class="sp"></span>
+        <button class="sm" data-a="olink" data-id="${m.id}">주소 복사</button><button class="sm" data-a="omail" data-id="${m.id}">메일 재발송</button>
+        <button class="sm" data-a="oreset" data-id="${m.id}">주소 재발급</button><button class="sm danger" data-a="orm" data-id="${m.id}">삭제</button></div></div>`).join('') : '<p class="sub">아직 추가한 주최자가 없습니다.</p>'}</div>
+      <div class="row"><input id="o-n" placeholder="이름" style="flex:1;min-width:120px"><input id="o-e" placeholder="메일 (name@kaist.ac.kr)" style="flex:2;min-width:200px">
+      <label class="opt" style="margin:0"><input type="checkbox" id="o-s" checked> 주소 메일 발송</label><button class="pri" data-a="oadd">추가</button></div>`;
+  }
+  /* 부서 관리(중앙 관리자) */
+  const ST = { pending: ['신청', 'tag'], approved: ['설치 대기', 'tag'], active: ['사용 중', 'tag ok'], stopped: ['중지', 'tag off'], rejected: ['반려', 'tag off'] };
+  async function deptHtml() {
+    const l = await api('apiDeptList', key);
+    const b = (d, k, t, c) => `<button class="sm${c ? ' ' + c : ''}" data-a="dept" data-k="${k}" data-id="${esc(d.code)}">${t}</button>`;
+    const rows = l.map(d => {
+      const s = d.stats, st = ST[d.status] || [d.status, 'tag'];
+      const acts = d.status === 'pending' ? b(d, 'approve', '승인', 'pri') + b(d, 'reject', '반려')
+        : d.status === 'approved' ? `<button class="sm pri" data-a="durl" data-id="${esc(d.code)}">웹 앱 주소 등록</button>` + b(d, 'mail', '설치 안내 재발송')
+        : d.status === 'active' ? (d.mode === 'hosted' ? b(d, 'link', '관리자 주소 복사') + b(d, 'mail', '관리자 주소 재발송') : `<button class="sm" data-a="durl" data-id="${esc(d.code)}">웹 앱 주소 변경</button>`) + b(d, 'stop', '중지')
+        : d.status === 'stopped' ? b(d, 'resume', '재개') : b(d, 'approve', '승인');
+      return `<div class="item"><div class="row"><h3>${esc(d.name)}</h3><span class="${st[1]}">${st[0]}</span><span class="tag">${d.mode === 'hosted' ? '간편형' : '설치형'}</span><span class="sp"></span><span class="sub">${esc(d.code)}</span></div>
+        <div class="sub">${esc(d.applicant)} · ${esc(d.email)}${d.tel ? ' · ' + esc(d.tel) : ''}${d.account ? ' · 공용계정 ' + esc(d.account) : ''}</div>
+        ${d.purpose ? `<div class="sub">목적: ${esc(d.purpose)}</div>` : ''}
+        <div class="sub">${s ? `투표 ${s.votes}건 · 투표 참여 ${s.ballots}건 · 주최자 ${d.members}명${s.last ? ' · 마지막 생성 ' + esc(String(s.last).slice(0, 10)) : ''}` : '신청 ' + esc(String(d.appliedAt).slice(0, 10))}${d.url ? ' · 부서 서버 연결됨' : ''}</div>
+        <div class="row" style="margin-top:8px">${acts}${b(d, 'delete', '삭제', 'danger')}</div></div>`;
+    }).join('');
+    return `<div class="row"><h2 style="margin:0">부서 관리</h2><span class="sp"></span><button class="sm" data-a="dcopy">신청 화면 주소 복사</button></div>
+      <p class="sub">다른 부서가 신청 화면에서 신청하면 여기서 승인합니다. 간편형은 승인 즉시 부서 전용 시트와 관리자 주소가 만들어져 신청자에게 메일로 갑니다.</p>
+      <div class="list" style="margin-top:12px">${rows || '<p class="empty">아직 신청한 부서가 없습니다.</p>'}</div>`;
   }
   function createForm() {
     const yn = draft.type === 'yesno';
@@ -312,6 +363,28 @@ async function adminPage(key) {
       else if (a === 'screen') { window.open(screenUrl(id) + (confirm('전광판에서 비공개 결과도 보이게 할까요?\n(확인: 관리자 권한으로 표시 / 취소: 공개 설정대로)') ? '&k=' + encodeURIComponent(key) : ''), '_blank'); return; }
       else if (a === 'close' || a === 'reopen') { await api('apiAdminSet', key, id, { status: a === 'close' ? 'closed' : 'open' }); toast(a === 'close' ? '마감했습니다.' : '다시 열었습니다.'); }
       else if (a === 'del') { if (!confirm('이 투표와 모든 투표 내역을 삭제할까요? 되돌릴 수 없습니다.')) return; await api('apiAdminDelete', key, id); toast('삭제했습니다.'); }
+      else if (a === 'dcopy') { return copy(base + '?apply=1', '신청 화면 주소를 복사했습니다. 신청할 부서에 전달하세요.'); }
+      else if (a === 'dept') {
+        const k = b.dataset.k, nm = { approve: '승인', reject: '반려', stop: '중지', resume: '재개', delete: '삭제', mail: '메일 재발송', link: '' }[k];
+        if (k === 'delete' && !confirm('이 부서를 목록에서 삭제할까요? 부서 주소가 더 이상 열리지 않습니다. (부서 데이터 시트는 드라이브에 남습니다)')) return;
+        if (k === 'approve' && !confirm('승인하면 신청자에게 메일이 갑니다. 승인할까요?')) return;
+        b.disabled = true;
+        const r = await api('apiDeptAct', key, id, k);
+        if (r.url) { await copy(r.url, k === 'link' ? '부서 관리자 주소를 복사했습니다.' : `승인했습니다. ${r.sent ? '메일을 보냈고, ' : '메일 발송에 실패해 '}관리자 주소를 복사했습니다.`); }
+        else if (nm) toast(k === 'mail' || (k === 'approve' && r.sent != null) ? (r.sent ? '메일을 보냈습니다.' : '메일 발송에 실패했습니다.') : nm + ' 처리했습니다.');
+      }
+      else if (a === 'durl') { const u = prompt('부서가 배포한 웹 앱 주소(…/exec)를 붙여 넣으세요.'); if (!u) return; await api('apiDeptSetUrl', key, id, u.trim()); toast('등록했습니다. 이제 부서 주소로 쓸 수 있습니다.'); }
+      else if (a === 'oadd') {
+        const n = $('#o-n').value.trim(), m = $('#o-e').value.trim(), snd = $('#o-s').checked;
+        if (!n || !m) return toast('이름과 메일을 입력해 주세요.');
+        b.disabled = true;
+        const r = await api('apiOrgAdd', key, n, m, snd);
+        await copy(r.url, snd ? '추가하고 주소 메일을 보냈습니다. 주소도 복사했습니다.' : '추가했습니다. 주최자 주소를 복사했으니 전달해 주세요.');
+      }
+      else if (a === 'olink') { return copy(await api('apiOrgLink', key, id), '주최자 주소를 복사했습니다.'); }
+      else if (a === 'omail') { await api('apiOrgMail', key, id); toast('메일을 보냈습니다.'); return; }
+      else if (a === 'oreset') { if (!confirm('주소를 새로 만들면 예전 주소는 더 이상 쓸 수 없습니다. 재발급할까요?')) return; await copy(await api('apiOrgReset', key, id), '새 주소를 복사했습니다. 본인에게 전달해 주세요.'); }
+      else if (a === 'orm') { if (!confirm('이 주최자를 삭제할까요? 만든 투표는 남아 있고 부서 관리자가 관리합니다.')) return; await api('apiOrgRemove', key, id); toast('삭제했습니다.'); }
       else if (a === 'create') {
         readForm();
         const d = Object.assign({}, draft, { options: String(draft.options || '').split('\n').map(s => s.trim()).filter(Boolean) });
@@ -327,16 +400,44 @@ async function adminPage(key) {
   await render();
 }
 
+/* ── 부서 사용 신청(?apply=1) ── */
+function applyPage() {
+  head('투표 앱 사용 신청', '신청 후 승인되면 부서 전용 투표 앱을 바로 쓸 수 있습니다.');
+  const f = (id, l, ph, h) => `<label for="${id}">${l}${h ? ` <span class="sub" style="font-weight:400">${h}</span>` : ''}</label><input id="${id}" placeholder="${ph || ''}">`;
+  app.innerHTML = `<div class="card"><h2>신청서</h2><p class="sub"><span class="req">*</span> 표시는 필수 항목입니다.</p>
+    ${f('ap-name', '부서명<span class="req">*</span>', '예: KAIST 학생정책처')}
+    ${f('ap-applicant', '신청자 이름·직함<span class="req">*</span>', '예: 학생정책팀장 홍길동')}
+    ${f('ap-email', '신청자 메일<span class="req">*</span>', 'name@kaist.ac.kr', '승인되면 관리자 주소가 이 메일로 갑니다')}
+    ${f('ap-tel', '전화', '042-350-0000')}
+    <label>운영 방식</label>
+    <label class="opt"><input type="radio" name="ap-mode" value="hosted" checked><span><b>간편형(권장)</b> <span class="sub">승인되면 바로 사용. 설치 없음. 국제협력처 서버에서 부서 전용 시트로 따로 운영</span></span></label>
+    <label class="opt"><input type="radio" name="ap-mode" value="install"><span><b>설치형</b> <span class="sub">부서 구글 공용계정에 직접 설치(약 10분). 자료를 부서 계정에 두려는 경우</span></span></label>
+    ${f('ap-account', '부서 구글 공용계정', 'team@kaist.edu', '설치형은 필수, 간편형은 선택(넣으면 부서 데이터 시트를 이 계정에 공유)')}
+    <label for="ap-purpose">사용 목적 <span class="sub" style="font-weight:400">선택</span></label><textarea id="ap-purpose" rows="3"></textarea>
+    <div class="row" style="margin-top:16px"><span class="sp"></span><button class="pri" id="ap-go">신청</button></div></div>
+    <div class="card sub"><b>간편형</b> · 신청 → 국제협력팀 승인 → 관리자 주소 메일 도착 → 바로 사용 → 부서 직원을 주최자로 추가<br><b>설치형</b> · 승인 후 설치 안내 메일 → 부서 공용계정으로 설치·배포 → 웹 앱 주소 회신 → 사용</div>`;
+  $('#ap-go').onclick = async () => {
+    const v = k => ($('#ap-' + k).value || '').trim(), mode = $('input[name=ap-mode]:checked').value;
+    const d = { mode, name: v('name'), applicant: v('applicant'), email: v('email'), tel: v('tel'), account: v('account'), purpose: v('purpose') };
+    if (!d.name || !d.applicant || !d.email) return toast('필수 항목을 입력해 주세요.');
+    if (mode === 'install' && !/@kaist\.edu$/i.test(d.account)) return toast('설치형은 부서 구글 공용계정(@kaist.edu)이 필요합니다.');
+    $('#ap-go').disabled = true;
+    try { await rpc(ROOT, 'apiDeptApply', [d], ''); app.innerHTML = `<div class="card empty">신청을 받았습니다. 국제협력팀 승인 후 ${esc(d.email)}로 ${mode === 'hosted' ? '관리자 주소' : '설치 안내'} 메일을 보내 드립니다.</div>`; }
+    catch (e) { $('#ap-go').disabled = false; toast(errMsg(e)); }
+  };
+}
+
 /* ── 시작 ── */
 function landing() {
   head('투표 앱', '찬반·순위 투표를 만들고 실시간으로 집계합니다.');
   app.innerHTML = `<div class="card"><h2>투표 참여</h2><p class="sub">받으신 투표 링크로 접속해 주세요.</p></div>
-    <div class="card"><h2>관리자</h2><label for="ak">관리자 키</label><div class="row"><input id="ak" type="password" style="flex:1" autocomplete="off"><button class="pri" id="go">들어가기</button></div></div>`;
-  $('#go').onclick = () => { const k = $('#ak').value.trim(); if (k) location.search = '?admin=' + encodeURIComponent(k); };
+    <div class="card"><h2>관리자·주최자</h2><p class="sub">메일로 받으신 관리자 주소로 접속해 주세요.</p></div>
+    ${IS_CENTRAL ? '<div class="card"><h2>다른 부서에서 쓰려면</h2><p class="sub">부서 전용 투표 앱을 신청할 수 있습니다.</p><div class="row"><a href="?apply=1"><button class="pri">사용 신청</button></a></div></div>' : ''}`;
 }
 (async () => {
-  if (!ENDPOINT) { head('투표 앱', ''); app.innerHTML = '<div class="card"><h2>설치가 필요합니다</h2><p class="sub">vote/apps-script/Code.gs 를 Apps Script 웹 앱으로 배포하고, 이 파일의 API 상수에 웹 앱 URL을 넣어 주세요.</p></div>'; return; }
   try {
+    if (Q.get('apply') && IS_CENTRAL) return applyPage();
+    await resolveDept();
     const v = (Q.get('v') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
     if (v && Q.get('screen')) await screenPage(v);
     else if (v) await voterPage(v);
