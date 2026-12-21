@@ -1326,6 +1326,37 @@ function rkXlsx(rows) {
   const cl = cen.reduce((s, b) => s + b.length, 0);
   return new Blob([...parts, ...cen, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cl), ...u32(off), ...u16(0)])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
+/* 기명: 위원별 평가표를 1인 1장 문서로 만들어 인쇄 창(PDF로 저장)에 띄움 */
+function rkSheetsDoc() {
+  const d = RW.d, r = RW.res, nm = RW.names, sc = d.method === 'score', C = r.crit || [], now = new Date(), pad = n => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`, L = rkLab(d.kind);
+  const tbl = x => !x.b ? '<p style="color:#c62828">형식 오류 투표지(무효)</p>' : sc
+    ? `<table><thead><tr><th>${L.cand}</th>${C.map(c => `<th>${esc(c.n)}<br><small>${c.max}점</small></th>`).join('')}<th>총점</th></tr></thead><tbody>${x.b.map((row, i) => row ? `<tr><td class="l">${esc(rkCand(nm, i))}</td>${row.map(v => `<td>${v}</td>`).join('')}<td><b>${row.reduce((t, v) => t + v, 0)}</b></td></tr>` : `<tr><td class="l">${esc(rkCand(nm, i))}</td><td colspan="${C.length + 1}" class="mute">제척(평가 제외)</td></tr>`).join('')}</tbody></table>`
+    : `<table><thead><tr><th style="width:80px">순위</th><th>${L.cand}</th></tr></thead><tbody>${x.b.map((i, k) => `<tr><td>${k + 1}</td><td class="l">${esc(rkCand(nm, i))}</td></tr>`).join('')}</tbody></table>`;
+  const page = (x, k) => `<section class="pg"><div class="hd"><span>대외비 · ${d.kind === 'general' ? '내부 투표 자료' : '인사 심의 자료'}</span><span>${k + 1} / ${r.named.length}</span></div>
+    <h1>${d.kind === 'general' ? '평가표' : '심의 평가표'}</h1><p class="ti">${esc(d.title)}</p>
+    <table class="meta"><tr><th>${L.voter}</th><td>${esc(x.name || '')}</td><th>메일</th><td>${esc(x.email)}</td></tr><tr><th>평가 방식</th><td>${rkMeth(d.method)}</td><th>제출 시각</th><td>${esc(x.at)}</td></tr></table>
+    ${tbl(x)}
+    <div class="sg"><div class="cf">위 평가는 본인이 직접 하였으며, 본인 메일 인증과 화면 손서명으로 평가표 서명을 갈음합니다.<br>확인값 <code>${esc(x.h)}</code> ${x.ok ? '✓ 제출 뒤 변경 없음' : '<b style="color:#c62828">⚠ 확인값 불일치</b>'}</div>
+      <div class="sb"><div class="sn">${x.sig ? rkSigSvg(x.sig, 260) : '<span class="mute">(서명 그림 없음)</span>'}</div><div class="nm">${L.voter} ${esc(x.name || x.email)} (서명)</div></div></div>
+    <div class="ft">저장 ${esc(stamp)} · ${esc(d.me || '')} · ${esc(APPNAME)} · 무단 복제·배포 금지</div></section>`;
+  const name = '위원별평가표_' + String(d.title).replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + '_' + String(now.getFullYear()).slice(2) + pad(now.getMonth() + 1) + pad(now.getDate());
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(name)}</title><style>
+    @page{size:A4;margin:16mm 16mm 14mm}*{box-sizing:border-box}body{margin:0;font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#111;font-size:12.5px}
+    .pg{position:relative;min-height:262mm;page-break-after:always;break-after:page;display:flex;flex-direction:column}.pg:last-child{page-break-after:auto;break-after:auto}
+    .hd{display:flex;justify-content:space-between;font-size:11px;color:#b91c1c;font-weight:700;border-bottom:1.5px solid #b91c1c;padding-bottom:4px}
+    h1{font-size:22px;text-align:center;letter-spacing:6px;margin:18px 0 4px}.ti{text-align:center;margin:0 0 14px;font-size:14px}
+    table{width:100%;border-collapse:collapse;margin:0 0 12px}th,td{border:1px solid #555;padding:6px 8px;text-align:center}th{background:#f1f5f9}td.l{text-align:left}.meta th{width:16%}.meta td{text-align:left}
+    small,.mute{color:#666}.sg{margin-top:auto;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;padding-top:12px}.cf{font-size:11.5px;line-height:1.7;max-width:55%}
+    .sb{text-align:center}.sn svg{border-bottom:1px solid #333}.nm{font-size:12px;margin-top:4px}.ft{margin-top:10px;border-top:1px solid #ccc;padding-top:4px;font-size:10px;color:#555;text-align:right}
+    code{font-size:11px}<\/style></head><body>${r.named.map(page).join('')}</body></html>`;
+}
+function rkPrintSheets() {
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; f.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(f); const w = f.contentWindow; w.document.open(); w.document.write(rkSheetsDoc()); w.document.close();
+  const go = () => { const t = document.title; document.title = w.document.title; w.focus(); w.print(); setTimeout(() => { document.title = t; f.remove(); }, 1500); };
+  (w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 150));
+}
 /* 기명: 위원별 평가표 */
 function rkNamedHtml(r, nm, sc, d) {
   if (!r || !r.named) return '';
@@ -1333,7 +1364,7 @@ function rkNamedHtml(r, nm, sc, d) {
   const body = x => !x.b ? '<p style="color:#c62828">형식 오류 투표지(무효)</p>' : sc
     ? `<table class="inv" style="margin-top:6px"><thead><tr><th>${rkLab(d.kind).cand}</th>${C.map(c => `<th>${esc(c.n)}<br><span class="sub">${c.max}점</span></th>`).join('')}<th>총점</th></tr></thead><tbody>${x.b.map((row, i) => row ? `<tr><td>${esc(rkCand(nm, i))}</td>${row.map(v => `<td>${v}</td>`).join('')}<td><b>${row.reduce((t, v) => t + v, 0)}</b></td></tr>` : '').join('')}</tbody></table>`
     : `<ol style="margin:6px 0 0;padding-left:22px">${x.b.map(i => `<li>${esc(rkCand(nm, i))}</li>`).join('')}</ol>`;
-  return `<section class="card" id="rw-named"><h2>위원별 평가표 (기명)</h2><p class="sub" style="margin-top:-4px">본인 메일 인증과 화면 손서명으로 평가표 서명을 갈음한 기록입니다. 확인값 ✓ 일치 = 제출 뒤 내용이 바뀌지 않음. 인쇄해 결재 서류에 붙일 수 있습니다.</p>
+  return `<section class="card" id="rw-named"><div class="row"><h2 style="margin:0">위원별 평가표 (기명)</h2><span class="sp"></span><button class="pri" data-rk="wpdf">위원별 PDF 저장 (1인 1장)</button></div><p class="sub" style="margin-top:-4px">본인 메일 인증과 화면 손서명으로 평가표 서명을 갈음한 기록입니다. 확인값 ✓ 일치 = 제출 뒤 내용이 바뀌지 않음. 인쇄해 결재 서류에 붙일 수 있습니다.</p>
     ${r.named.map(x => `<div class="rk-ps" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;break-inside:avoid;page-break-inside:avoid">
       <div class="row"><b style="font-size:16px">${esc(x.name || x.email)}</b><span class="sub">${esc(x.email)}</span><span class="sp"></span><span class="sub">제출 ${esc(x.at)}</span></div>${body(x)}
       <div class="row" style="align-items:flex-end;margin-top:10px"><span class="sub">확인값 <code>${esc(x.h)}</code> ${x.ok ? '<span class="tag ok">✓ 일치</span>' : bad}</span><span class="sp"></span><span style="text-align:right"><span class="sub">서명</span><br>${x.sig ? rkSigSvg(x.sig, 220) : `<span class="sub">${x.sigDropped ? '(투표지 보관 기간이 지나 서명 그림 없음)' : '(서명 없음)'}</span>`}</span></div></div>`).join('')}</section>`;
@@ -1401,6 +1432,11 @@ document.addEventListener('click', async ev => {
     const u = URL.createObjectURL(rkXlsx(rkXlsxRows())), l = document.createElement('a'); l.href = u; l.download = '순위투표_총괄표_' + today().replace(/-/g, '').slice(2) + '.xlsx'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
     api('apiRankViewLog', RW.id, RW.sess, 'Excel 내려받기').catch(() => {}); return;
   }
+  if (a === 'wpdf') {
+    if (!RW.res || !RW.res.named) return; if (RW.res.named.some(x => !x.sig) && !confirm('서명 그림이 없는 평가표가 있습니다. 그대로 저장할까요?')) return;
+    return modal(`<h2>위원별 PDF 저장</h2><p>${RW.res.named.length}명의 평가표를 <b>1인 1장</b>으로 만듭니다. 인쇄 창이 뜨면 대상(프린터)을 <b>'PDF로 저장'</b>으로 고르고 저장하십시오.</p><ul class="sub" style="line-height:1.7;padding-left:18px"><li>모든 쪽에 '대외비'와 저장자·저장 시각이 찍히고, 저장은 처리 기록에 남습니다.</li><li>파일은 전자결재에 첨부한 뒤 PC에서 지우시기를 권합니다.</li></ul><div class="row"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="wpdf2">인쇄 창 열기</button></div>`);
+  }
+  if (a === 'wpdf2') { closeModal(); api('apiRankViewLog', RW.id, RW.sess, '위원별 평가표 PDF 저장(' + RW.res.named.length + '명)').catch(() => {}); return rkPrintSheets(); }
   if (a === 'wprint') { api('apiRankViewLog', RW.id, RW.sess, '인쇄').catch(() => {}); return window.print(); }
   /* 주최자 */
   if (BOOT.mode !== 'admin') return;
@@ -1493,7 +1529,8 @@ if (typeof TOURS !== 'undefined' && typeof tourName === 'function') {
     ],
     rkvres: [
       ['#rw-res', '개표 결과', '순위·평균과 동점 처리 기준이 표시됩니다. 동점이면 규정에 따라 위원장 결정 또는 재투표로 정합니다.', ''],
-      ['#rw-named', '위원별 평가표(기명)', '기명 투표면 위원별 평가·손서명·제출 시각·확인값이 보입니다. 인쇄해 결재 서류로 붙일 수 있습니다.', ''],
+      ['#rw-named', '위원별 평가표(기명)', '기명 투표면 위원별 평가·손서명·제출 시각·확인값이 보입니다.', ''],
+      ['[data-rk=wpdf]', '위원별 PDF', '서명까지 들어간 평가표를 <b>위원별 1장</b>씩 한 번에 PDF로 저장합니다. 인쇄 창에서 \'PDF로 저장\'을 고르십시오.', '필요할 때 누르기'],
       ['[data-rk=wxlsx]', 'Excel 총괄표', '결과를 Excel로 내려받습니다. 내려받기도 기록에 남습니다.', '필요할 때 누르기'],
       fab
     ]
