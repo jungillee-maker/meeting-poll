@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>투표 앱</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<style>
+:root{--bg:#eef2f8;--paper:#fff;--ink:#14213d;--mute:#5b6782;--line:#dde4ef;--blue:#004191;--blue2:#e3ecf8;--yes:#0b7a53;--yesb:#d9f3e8;--nob:#fde4e4;--no:#c62828;--ab:#9aa5b8;--acc:#ff6b4a}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1424;--paper:#13203a;--ink:#e8eef9;--mute:#9fb0cc;--line:#24365a;--blue2:#1b3260;--yes:#3fd49b;--yesb:#123d31;--nob:#4a1c1c;--no:#ff8a80;--ab:#5a6a86}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:hidden}
+.top{background:var(--blue);color:#fff;padding:20px max(5vw,16px) 84px}
+.in{max-width:960px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;opacity:.92}
+.brand svg{width:24px;height:24px;flex:none}
+.top h1{font-size:clamp(26px,4.4vw,40px);line-height:1.15;margin:16px 0 6px;font-weight:700;text-wrap:balance}
+.top p{margin:0;opacity:.85;max-width:64ch;white-space:pre-wrap}
+.main{max-width:960px;margin:-60px auto 0;padding:0 max(5vw,16px) 56px}
+.card{background:var(--paper);border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 1px 2px rgba(0,30,80,.06),0 12px 32px -12px rgba(0,30,80,.2);margin-bottom:18px}
+h2{font-size:19px;margin:0 0 12px;line-height:1.3}
+.sub{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+button{font:inherit;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.sm{min-height:36px;font-size:13px;padding:0 12px}
+.danger{color:#c62828;border-color:#f0c2c2}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.req{color:#dc2626;font-weight:800;margin-left:3px}
+input,textarea,select{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);color:var(--ink);min-height:44px}
+textarea{min-height:84px;resize:vertical}
+.opt{display:flex;align-items:flex-start;gap:8px;font-weight:400;margin:6px 0;cursor:pointer}
+.opt input{width:auto;min-height:0;margin:4px 0 0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.seg button{min-height:72px;font-size:18px;border-width:2px}
+.seg button[aria-pressed=true].y{background:var(--yesb);border-color:var(--yes);color:var(--yes)}
+.seg button[aria-pressed=true].n{background:var(--nob);border-color:var(--no);color:var(--no)}
+.seg button[aria-pressed=true].a{background:var(--line);border-color:var(--ab)}
+.rk{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.rk li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;background:var(--paper)}
+.rk li .no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.rk li .nm{flex:1;font-weight:600}
+.rk li button{min-height:36px;width:36px;padding:0}
+.pool{display:flex;flex-wrap:wrap;gap:8px}
+.pool button{font-weight:600;background:var(--blue2);border-color:transparent}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--blue2);white-space:nowrap}
+.tag.ok{background:var(--yesb);color:var(--yes)}.tag.off{background:var(--line);color:var(--mute)}.tag.bad{background:var(--nob);color:var(--no)}
+.stack{display:flex;height:34px;border-radius:10px;overflow:hidden;background:var(--line)}
+.stack i{display:block;transition:width .5s}
+.stack .y{background:var(--yes)}.stack .n{background:var(--no)}.stack .a{background:var(--ab)}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.kpi div{border-radius:12px;padding:10px 12px;background:var(--bg)}
+.kpi b{display:block;font-size:26px;line-height:1.2}
+.kpi .y b{color:var(--yes)}.kpi .n b{color:var(--no)}
+.bars{display:grid;gap:12px}
+.bar .lab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.bar .tr{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--blue);transition:width .5s}
+.bar.win .tr i{background:var(--acc)}
+.win-box{border-radius:14px;background:var(--blue2);padding:14px 16px;margin-bottom:16px}
+.win-box b{font-size:22px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th:first-child,td:first-child{text-align:start}
+th{font-weight:600;color:var(--mute);font-size:13px}
+details summary{cursor:pointer;font-weight:600;margin-top:12px}
+.empty{text-align:center;padding:32px 10px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
+.toast.show{opacity:1}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--yes);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.list{display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.item h3{margin:0 0 4px;font-size:16px}
+code.l{display:block;word-break:break-all;background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0}
+body.screen .top{padding-bottom:70px}
+body.screen .main{max-width:1200px}
+body.screen .card{font-size:20px}
+body.screen .stack{height:64px}
+body.screen .kpi b{font-size:56px}
+body.screen .bar .tr{height:26px}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="brand"><svg viewBox="0 0 26 26" fill="none"><rect x="3" y="11" width="20" height="13" rx="3" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="1.6"/><path d="M8 11V4h10v7" stroke="#fff" stroke-width="1.6"/><path d="M10.5 7.5l2 2 3-3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="org">KAIST 국제협력처</span></div>
+  <h1 id="ttl">투표 앱</h1>
+  <p id="lead"></p>
+</div></header>
+<main class="main" id="app"><div class="card empty">불러오는 중…</div></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ▼ Apps Script 웹 앱 URL(…/exec)을 넣으세요. vote/apps-script/Code.gs 참고 */
+const API = 'https://script.google.com/macros/s/AKfycbz3QXopwukbnDNT4-MIcBvxJYd68ItcYK2zP7SnEA_sOBSgVsDVUwiQwuIIoCjpmlgp/exec';
+
+{
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); };
+const errMsg = e => String((e && e.message) || e || '').replace(/^Error:\s*/, '');
+const head = (t, l) => { $('#ttl').textContent = t; $('#lead').textContent = l || ''; document.title = t === '투표 앱' ? t : t + ' · 투표 앱'; };
+const Q = new URLSearchParams(location.search);
+const ENDPOINT = API || (window.VOTE_API_OVERRIDE || '');
+async function api(fn, ...args) {
+  let r;
+  try {
+    const res = await fetch(ENDPOINT, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) });
+    r = await res.json();
+  } catch (e) { throw new Error('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
+  if (r.err) throw new Error(r.err);
+  return r.ok;
+}
+const base = location.origin + location.pathname;
+const voteUrl = id => `${base}?v=${id}`;
+const screenUrl = id => `${base}?v=${id}&screen=1`;
+const fDL = s => { if (!s) return ''; const [d, t] = s.split('T'); const [y, m, dd] = d.split('-').map(Number); const w = '일월화수목금토'[new Date(y, m - 1, dd).getDay()]; return `${y}. ${m}. ${dd}.(${w}) ${t}`; };
+const RULE = { simple: '찬성이 반대보다 많으면 가결', majority: '찬성이 투표자 과반이면 가결', twothirds: '찬성이 투표자 3분의 2 이상이면 가결' };
+const SHOW = { live: '투표 중 실시간 공개', closed: '마감 후 공개', admin: '관리자만 보기' };
+async function copy(text, msg) { try { await navigator.clipboard.writeText(text); toast(msg); } catch (e) { prompt('복사해 주세요', text); } }
+
+/* ── 폴링(실시간 집계) ── */
+let timer = null;
+function poll(fn, ms) {
+  clearInterval(timer);
+  const tick = () => { if (!document.hidden) fn().catch(() => {}); };
+  timer = setInterval(tick, ms);
+  document.onvisibilitychange = () => { if (!document.hidden) tick(); };
+}
+
+/* ── 집계 그리기 ── */
+const pct = (a, b) => (b ? Math.round(a * 1000 / b) / 10 : 0);
+function tallyHtml(v, t) {
+  if (t.hidden) return `<p class="sub">현재 ${t.total}명 참여. 결과는 ${v.show === 'closed' ? '마감 후' : '관리자만'} 볼 수 있습니다.</p>`;
+  if (!t.total) return `<p class="empty">아직 투표가 없습니다. 투표가 들어오면 바로 표시됩니다.</p>`;
+  if (t.type === 'yesno') {
+    const c = t.counts, n = t.total;
+    const verdict = t.pass ? '<span class="tag ok">가결</span>' : '<span class="tag bad">부결</span>';
+    return `<div class="row" style="margin-bottom:10px"><b>${t.open ? '현재 기준' : '최종'} ${verdict}</b><span class="sub">${esc(RULE[v.rule] || '')}</span></div>
+      <div class="stack" role="img" aria-label="찬성 ${c.yes}, 반대 ${c.no}, 기권 ${c.abstain}">
+        <i class="y" style="width:${pct(c.yes, n)}%"></i><i class="n" style="width:${pct(c.no, n)}%"></i><i class="a" style="width:${pct(c.abstain, n)}%"></i></div>
+      <div class="kpi"><div class="y"><span class="sub">찬성</span><b>${c.yes}</b><span class="sub">${pct(c.yes, n)}%</span></div>
+        <div class="n"><span class="sub">반대</span><b>${c.no}</b><span class="sub">${pct(c.no, n)}%</span></div>
+        <div><span class="sub">기권</span><b>${c.abstain}</b><span class="sub">${pct(c.abstain, n)}%</span></div></div>`;
+  }
+  const o = v.options, max = Math.max(...t.borda, 1);
+  const order = o.map((_, i) => i).sort((a, b) => t.borda[b] - t.borda[a] || t.first[b] - t.first[a] || a - b);
+  const bw = order[0];
+  const winBox = `<div class="win-box"><span class="sub">${t.open ? '현재 1위' : '최종 1위'} (즉석 결선·IRV 기준)</span><br><b>${esc(o[t.winner])}</b>
+    ${bw !== t.winner ? `<div class="sub" style="margin-top:4px">보르다 점수 1위는 ‘${esc(o[bw])}’입니다. 방식에 따라 결과가 다르니 회의에서 기준을 정해 주세요.</div>` : ''}</div>`;
+  const bars = order.map((i, r) => `<div class="bar${i === t.winner ? ' win' : ''}"><div class="lab"><span><b>${r + 1}.</b> ${esc(o[i])}</span>
+      <span class="sub">보르다 ${t.borda[i]}점 · 1순위 ${t.first[i]}표${t.avg[i] != null ? ` · 평균 ${t.avg[i].toFixed(1)}위` : ''}</span></div>
+      <div class="tr"><i style="width:${pct(t.borda[i], max)}%"></i></div></div>`).join('');
+  const rounds = t.rounds.map((rd, k) => `<tr><td>${k + 1}라운드</td>${o.map((_, i) => `<td>${rd.counts[i] || (t.rounds.slice(0, k).some(x => x.out === i) ? '–' : 0)}</td>`).join('')}<td>${rd.out != null ? esc(o[rd.out]) + ' 탈락' : '과반 확정'}</td></tr>`).join('');
+  return `${winBox}<div class="bars">${bars}</div>
+    <details><summary>즉석 결선(IRV) 라운드별 집계</summary><div class="tbl"><table><tr><th></th>${o.map(x => `<th>${esc(x)}</th>`).join('')}<th>결과</th></tr>${rounds}</table></div>
+    <p class="sub">매 라운드 남은 후보 중 각자의 최상위 후보에 1표씩 셉니다. 과반 후보가 없으면 최하위를 탈락시키고 다시 셉니다.<br>보르다 점수: 후보 ${o.length}명 기준 1위 ${o.length}점, 2위 ${o.length - 1}점 … 순위에 넣지 않은 후보는 0점.</p></details>`;
+}
+function resultsCard(v, t, extra) {
+  return `<div class="card" id="res"><div class="row" style="margin-bottom:12px"><h2 style="margin:0">실시간 집계</h2><span class="sp"></span>
+    ${t.open ? '<span class="live">자동 갱신 중</span>' : '<span class="tag off">마감</span>'}<span class="sub">참여 ${t.total}명${t.at ? ' · ' + esc(t.at) : ''}</span></div>
+    ${tallyHtml(v, t)}${extra || ''}</div>`;
+}
+
+/* ── 투표자 화면 ── */
+function voterId(id) {
+  const k = 'vt-' + id;
+  let x = localStorage.getItem(k);
+  if (!x) { const a = new Uint8Array(16); crypto.getRandomValues(a); x = Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(k, x); }
+  return x;
+}
+async function voterPage(id) {
+  const vid = voterId(id);
+  const [v, mine] = await Promise.all([api('apiVote', id), api('apiMyBallot', id, vid)]);
+  head(v.title, v.desc);
+  const S = { yn: mine && v.type === 'yesno' ? mine.choice : null, rank: mine && v.type === 'rank' ? mine.choice.slice() : [], name: (mine && mine.name) || localStorage.getItem('vt-name') || '', saved: !!mine };
+  const info = [v.type === 'yesno' ? '찬반 투표' : '순위 투표', v.anon ? '무기명' : '기명', v.deadline ? '마감 ' + fDL(v.deadline) : '', SHOW[v.show]].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join(' ');
+  function form() {
+    if (!v.open) return `<div class="card"><h2>투표가 마감되었습니다.</h2>${S.saved ? '<p class="sub">투표에 참여해 주셔서 감사합니다.</p>' : ''}</div>`;
+    let body;
+    if (v.type === 'yesno') {
+      body = `<div class="seg" role="group" aria-label="찬반 선택">
+        <button class="y" data-yn="yes" aria-pressed="${S.yn === 'yes'}">찬성</button>
+        <button class="n" data-yn="no" aria-pressed="${S.yn === 'no'}">반대</button>
+        <button class="a" data-yn="abstain" aria-pressed="${S.yn === 'abstain'}">기권</button></div>`;
+    } else {
+      const pool = v.options.map((o, i) => i).filter(i => !S.rank.includes(i));
+      body = `<p class="sub">후보를 선호하는 순서대로 누르세요. ${v.fullRank ? '모든 후보의 순위를 정해야 합니다.' : '원하는 만큼만 순위에 넣어도 됩니다.'} ↑↓로 순서를 바꿀 수 있습니다.</p>
+        <ol class="rk">${S.rank.map((o, p) => `<li><span class="no">${p + 1}</span><span class="nm">${esc(v.options[o])}</span>
+          <button data-up="${p}" aria-label="위로" ${p ? '' : 'disabled'}>↑</button><button data-dn="${p}" aria-label="아래로" ${p < S.rank.length - 1 ? '' : 'disabled'}>↓</button><button data-rm="${p}" aria-label="빼기">✕</button></li>`).join('')}</ol>
+        ${pool.length ? `<label>${S.rank.length ? '남은 후보' : '후보'}</label><div class="pool">${pool.map(i => `<button data-add="${i}">＋ ${esc(v.options[i])}</button>`).join('')}</div>` : ''}`;
+    }
+    return `<div class="card"><div style="margin-bottom:10px">${info}</div><h2>${S.saved ? '내 투표 (수정 가능)' : '투표하기'}</h2>
+      ${v.needName || !v.anon ? `<label for="nm">이름${v.needName ? '<span class="req">*</span>' : ''}</label><input id="nm" maxlength="40" value="${esc(S.name)}" autocomplete="name">` : ''}
+      <div style="margin-top:14px">${body}</div>
+      <div class="row" style="margin-top:16px"><span class="sub">${S.saved ? '이미 투표했습니다. 마감 전까지 바꿀 수 있습니다.' : '이 기기에서 한 번 투표할 수 있습니다.'}</span><span class="sp"></span>
+      <button class="pri" id="cast">${S.saved ? '투표 수정' : '투표 제출'}</button></div></div>`;
+  }
+  let lastT = null;
+  const render = () => { app.innerHTML = form() + (lastT ? resultsCard(v, lastT) : '<div class="card empty" id="res">집계 불러오는 중…</div>'); };
+  const refresh = async () => {
+    const t = await api('apiTally', id);
+    if (!t.open && v.open) { v.open = false; lastT = t; render(); return; }
+    lastT = t; const r = $('#res'); if (r) r.outerHTML = resultsCard(v, t);
+  };
+  render(); refresh().catch(e => toast(errMsg(e)));
+  poll(refresh, 4000);
+  app.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const nm = $('#nm'); if (nm) S.name = nm.value;
+    const d = b.dataset;
+    if (d.yn) { S.yn = d.yn; }
+    else if (d.add != null) S.rank.push(+d.add);
+    else if (d.rm != null) S.rank.splice(+d.rm, 1);
+    else if (d.up != null) { const p = +d.up; [S.rank[p - 1], S.rank[p]] = [S.rank[p], S.rank[p - 1]]; }
+    else if (d.dn != null) { const p = +d.dn; [S.rank[p + 1], S.rank[p]] = [S.rank[p], S.rank[p + 1]]; }
+    else if (b.id === 'cast') {
+      const choice = v.type === 'yesno' ? S.yn : S.rank;
+      if (v.needName && !S.name.trim()) return toast('이름을 입력해 주세요.');
+      if (v.type === 'yesno' && !choice) return toast('찬성·반대·기권 중 하나를 골라 주세요.');
+      if (v.type === 'rank' && !choice.length) return toast('후보를 한 개 이상 순위에 넣어 주세요.');
+      if (v.type === 'rank' && v.fullRank && choice.length !== v.options.length) return toast('모든 후보의 순위를 정해 주세요.');
+      b.disabled = true;
+      try { await api('apiCast', id, vid, S.name.trim(), choice); S.saved = true; if (S.name) localStorage.setItem('vt-name', S.name.trim()); toast('투표가 저장되었습니다.'); refresh().catch(() => {}); }
+      catch (err) { toast(errMsg(err)); if (/마감/.test(errMsg(err))) v.open = false; }
+      render(); return;
+    } else return;
+    render();
+  };
+}
+
+/* ── 전광판(회의장 화면) ── */
+async function screenPage(id) {
+  document.body.classList.add('screen');
+  const v = await api('apiVote', id);
+  head(v.title, '');
+  const refresh = async () => { const t = await api('apiTally', id, Q.get('k') || ''); app.innerHTML = resultsCard(v, t, `<p class="sub" style="margin-top:16px">투표 링크: ${esc(voteUrl(id))}</p>`); };
+  await refresh(); poll(refresh, 3000);
+}
+
+/* ── 관리자 화면 ── */
+async function adminPage(key) {
+  head('투표 관리', '투표를 만들고 링크를 공유하세요. 집계는 실시간으로 갱신됩니다.');
+  await api('apiAdminCheck', key);
+  const draft = { type: 'yesno' };
+  async function list() {
+    const vs = await api('apiAdminList', key);
+    return `<div class="card"><div class="row"><h2 style="margin:0">내 투표</h2><span class="sp"></span><button class="pri" data-a="new">＋ 새 투표</button></div>
+      <div class="list" style="margin-top:14px">${vs.length ? vs.map(v => `<div class="item"><div class="row"><h3>${esc(v.title)}</h3><span class="sp"></span>
+        ${v.open ? '<span class="tag ok">진행 중</span>' : '<span class="tag off">마감</span>'}</div>
+        <div class="sub">${v.type === 'yesno' ? '찬반' : '순위'} · 참여 ${v.count}명${v.deadline ? ' · 마감 ' + esc(fDL(v.deadline)) : ''} · ${esc(SHOW[v.show])}</div>
+        <div class="row" style="margin-top:8px"><button class="sm" data-a="res" data-id="${v.id}">집계 보기</button><button class="sm" data-a="copy" data-id="${v.id}">투표 링크 복사</button>
+        <button class="sm" data-a="screen" data-id="${v.id}">전광판</button>
+        ${v.status === 'open' ? `<button class="sm" data-a="close" data-id="${v.id}">마감</button>` : `<button class="sm" data-a="reopen" data-id="${v.id}">다시 열기</button>`}
+        <button class="sm danger" data-a="del" data-id="${v.id}">삭제</button></div></div>`).join('') : '<p class="empty">아직 만든 투표가 없습니다.</p>'}</div></div>`;
+  }
+  function createForm() {
+    const yn = draft.type === 'yesno';
+    return `<div class="card"><h2>새 투표</h2>
+      <label>투표 방식</label><div class="row"><label class="opt"><input type="radio" name="ty" value="yesno" ${yn ? 'checked' : ''}> 찬반 (찬성·반대·기권)</label>
+        <label class="opt"><input type="radio" name="ty" value="rank" ${yn ? '' : 'checked'}> 순위 (후보 선호 순서)</label></div>
+      <label for="f-t">제목<span class="req">*</span></label><input id="f-t" maxlength="120" placeholder="${yn ? '예: 2027년 교환학생 협정 확대안' : '예: 워크숍 장소 선정'}" value="${esc(draft.title || '')}">
+      <label for="f-d">설명</label><textarea id="f-d" maxlength="2000" placeholder="안건 설명, 참고 사항">${esc(draft.desc || '')}</textarea>
+      ${yn ? `<label for="f-r">가결 기준</label><select id="f-r">${Object.entries(RULE).map(([k, s]) => `<option value="${k}" ${draft.rule === k ? 'selected' : ''}>${s}</option>`).join('')}</select>`
+        : `<label for="f-o">후보 (한 줄에 하나)<span class="req">*</span></label><textarea id="f-o" placeholder="대전 본원\n서울 캠퍼스\n외부 연수원">${esc(draft.options || '')}</textarea>
+        <label class="opt"><input type="checkbox" id="f-full" ${draft.fullRank ? 'checked' : ''}> 모든 후보의 순위를 정해야 제출 가능</label>`}
+      <label for="f-e">마감 일시 (선택)</label><input id="f-e" type="datetime-local" value="${esc(draft.deadline || '')}">
+      <label for="f-s">결과 공개</label><select id="f-s">${Object.entries(SHOW).map(([k, s]) => `<option value="${k}" ${(draft.show || 'live') === k ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <label class="opt"><input type="checkbox" id="f-n" ${draft.needName ? 'checked' : ''}> 이름 입력 필수</label>
+      <label class="opt"><input type="checkbox" id="f-a" ${draft.anon === false ? '' : 'checked'}> 무기명 (관리자도 누가 무엇에 투표했는지 볼 수 없음)</label>
+      <div class="row" style="margin-top:16px"><span class="sp"></span><button data-a="cancel">취소</button><button class="pri" data-a="create">만들기</button></div></div>`;
+  }
+  function readForm() {
+    const g = s => { const e = $(s); return e ? e.value : ''; };
+    Object.assign(draft, { title: g('#f-t'), desc: g('#f-d'), rule: g('#f-r') || draft.rule, options: $('#f-o') ? g('#f-o') : draft.options,
+      fullRank: $('#f-full') ? $('#f-full').checked : draft.fullRank, deadline: g('#f-e'), show: g('#f-s'), needName: $('#f-n').checked, anon: $('#f-a').checked });
+  }
+  let view = 'list', cur = null;
+  async function render() {
+    clearInterval(timer);
+    if (view === 'new') { app.innerHTML = createForm(); return; }
+    if (view === 'res') {
+      const v = await api('apiVote', cur);
+      const draw = async () => {
+        const [t, b] = await Promise.all([api('apiTally', cur, key), api('apiAdminBallots', key, cur)]);
+        const who = b.anon ? (b.names.length ? `<details><summary>참여자 (${b.names.length})</summary><p>${b.names.map(esc).join(', ')}</p></details>` : '')
+          : `<details><summary>개별 투표 내역 (${b.list.length})</summary><div class="tbl"><table><tr><th>이름</th><th>선택</th><th>시각</th></tr>${b.list.map(x => `<tr><td>${esc(x.name || '(이름 없음)')}</td><td style="white-space:normal;text-align:start">${esc(v.type === 'yesno' ? { yes: '찬성', no: '반대', abstain: '기권' }[x.choice] : x.choice.map((o, p) => `${p + 1}. ${v.options[o]}`).join('  '))}</td><td>${esc(x.updated)}</td></tr>`).join('')}</table></div></details>`;
+        app.innerHTML = `<div class="card"><div class="row"><button class="sm" data-a="back">← 목록</button><span class="sp"></span><button class="sm" data-a="copy" data-id="${cur}">투표 링크 복사</button><button class="sm" data-a="screen" data-id="${cur}">전광판</button></div>
+          <h2 style="margin-top:14px">${esc(v.title)}</h2><code class="l">${esc(voteUrl(cur))}</code></div>${resultsCard(v, t, who)}`;
+      };
+      await draw(); poll(draw, 4000); return;
+    }
+    app.innerHTML = await list();
+  }
+  app.onchange = e => { if (e.target.name === 'ty') { readForm(); draft.type = e.target.value; render(); } };
+  app.onclick = async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const a = b.dataset.a, id = b.dataset.id;
+    try {
+      if (a === 'new') { view = 'new'; }
+      else if (a === 'cancel' || a === 'back') { view = 'list'; }
+      else if (a === 'res') { view = 'res'; cur = id; }
+      else if (a === 'copy') { return copy(voteUrl(id), '투표 링크를 복사했습니다.'); }
+      else if (a === 'screen') { window.open(screenUrl(id) + (confirm('전광판에서 비공개 결과도 보이게 할까요?\n(확인: 관리자 권한으로 표시 / 취소: 공개 설정대로)') ? '&k=' + encodeURIComponent(key) : ''), '_blank'); return; }
+      else if (a === 'close' || a === 'reopen') { await api('apiAdminSet', key, id, { status: a === 'close' ? 'closed' : 'open' }); toast(a === 'close' ? '마감했습니다.' : '다시 열었습니다.'); }
+      else if (a === 'del') { if (!confirm('이 투표와 모든 투표 내역을 삭제할까요? 되돌릴 수 없습니다.')) return; await api('apiAdminDelete', key, id); toast('삭제했습니다.'); }
+      else if (a === 'create') {
+        readForm();
+        const d = Object.assign({}, draft, { options: String(draft.options || '').split('\n').map(s => s.trim()).filter(Boolean) });
+        if (!d.title.trim()) return toast('제목을 입력해 주세요.');
+        b.disabled = true;
+        const v = await api('apiAdminCreate', key, d);
+        Object.keys(draft).forEach(k => delete draft[k]); draft.type = 'yesno';
+        view = 'res'; cur = v.id; copy(voteUrl(v.id), '투표를 만들고 링크를 복사했습니다.');
+      }
+      await render();
+    } catch (err) { b.disabled = false; toast(errMsg(err)); }
+  };
+  await render();
+}
+
+/* ── 시작 ── */
+function landing() {
+  head('투표 앱', '찬반·순위 투표를 만들고 실시간으로 집계합니다.');
+  app.innerHTML = `<div class="card"><h2>투표 참여</h2><p class="sub">받으신 투표 링크로 접속해 주세요.</p></div>
+    <div class="card"><h2>관리자</h2><label for="ak">관리자 키</label><div class="row"><input id="ak" type="password" style="flex:1" autocomplete="off"><button class="pri" id="go">들어가기</button></div></div>`;
+  $('#go').onclick = () => { const k = $('#ak').value.trim(); if (k) location.search = '?admin=' + encodeURIComponent(k); };
+}
+(async () => {
+  if (!ENDPOINT) { head('투표 앱', ''); app.innerHTML = '<div class="card"><h2>설치가 필요합니다</h2><p class="sub">vote/apps-script/Code.gs 를 Apps Script 웹 앱으로 배포하고, 이 파일의 API 상수에 웹 앱 URL을 넣어 주세요.</p></div>'; return; }
+  try {
+    const v = (Q.get('v') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+    if (v && Q.get('screen')) await screenPage(v);
+    else if (v) await voterPage(v);
+    else if (Q.get('admin')) await adminPage(Q.get('admin'));
+    else landing();
+  } catch (e) { app.innerHTML = `<div class="card empty">${esc(errMsg(e))}</div>`; }
+})();
+}
+</script>
+</body>
+</html>
