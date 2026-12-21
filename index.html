@@ -976,7 +976,7 @@ const rkSec = (items, warn) => `<section class="card rk-sec" role="note" style="
 const RK_SEC = {
   org: nm => nm ? rkSec(['위원별로 <b>투표함/대기</b>만 보입니다. 주최자·관리자는 위원별 평가를 볼 수 없습니다.', '<b>기명 투표</b>: 위원은 메일 인증 뒤 화면에 <b>손서명</b>하고 서명 갈음에 동의해야 제출됩니다. 제출하면 확인값이 든 <b>제출 확인 메일</b>이 위원에게 갑니다.', '평가와 서명은 위원 화면에서 잠가 보내므로 <b>서버·DB·관리자 계정으로는 열 수 없습니다</b>.', '마감 뒤 <b>열람자가 등록한 PC에서만</b> 개표되며, 열람자는 위원별 평가표(이름·서명·제출 시각·확인값)를 봅니다.', '후보는 위원마다 <b>무작위 순서</b>로 보여 순서에 따른 쏠림을 줄입니다.', '열람·개표·내보내기는 모두 기록에 남습니다.'], '초대 메일을 보낸 뒤에는 열람자·PC·명단·배점·기명 여부를 바꿀 수 없습니다.') : rkSec(['위원별로 <b>투표함/대기</b>만 보입니다. 누가 무엇을 골랐는지는 <b>주최자도 관리자도 볼 수 없습니다</b>.', '투표지는 위원 화면에서 잠가 보내므로 <b>서버·DB·관리자 계정으로는 열 수 없습니다</b>.', '결과는 마감 뒤 <b>열람자가 등록한 PC에서만</b> 개표·열람됩니다.', '후보는 위원마다 <b>무작위 순서</b>로 보여 순서에 따른 쏠림을 줄입니다.', '열람·개표·내보내기는 모두 기록에 남습니다.'], '초대 메일을 보낸 뒤에는 열람자·PC·명단·배점을 바꿀 수 없습니다.'),
   view: nm => rkSec(['개표용 열쇠는 <b>이 PC 브라우저에만</b> 있습니다. 서버나 관리자는 가질 수 없습니다.', nm ? '<b>기명 투표</b>입니다. 개표하면 위원별 평가표(이름·손서명·제출 시각·확인값)가 보입니다. 확인값 ✓는 제출 뒤 내용이 바뀌지 않았다는 뜻입니다.' : '투표지에는 투표자 이름·메일·시각이 없어 <b>누구의 표인지 알 수 없습니다</b>.', '개표하면 시각과 개표자가 기록되며, 이 화면에서 한 일(열람·내보내기·인쇄)도 모두 기록됩니다.'], '이 브라우저의 사이트 데이터(방문 기록·쿠키)를 지우면 개표할 수 없습니다. 2대 이상 등록을 권합니다.'),
-  vote: nm => nm ? rkSec(['<b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.', '<b>기명 투표</b>입니다. 제출 전에 아래 칸에 <b>손서명</b>하고 동의하면, 메일 인증과 함께 <b>평가표 서명을 갈음</b>합니다.', '평가와 서명은 <b>이 화면에서 잠가</b> 보내므로 주최자·관리자·서버는 볼 수 없고, 마감 뒤 <b>지정된 열람자만</b> 개표해 위원별 평가표를 봅니다.', '제출하면 제출 시각과 확인값이 든 <b>제출 확인 메일</b>이 갑니다.', '후보 순서는 <b>위원마다 무작위</b>로 보입니다. 공정성을 위한 것이며 결과 집계와는 무관합니다.'], '한 번 제출하면 바꿀 수 없습니다.') : rkSec(['<b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.', '투표지에는 이름·메일·시각이 저장되지 않으며, <b>이 화면에서 잠가</b> 보냅니다.', '주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 개표합니다.', '후보 순서는 <b>위원마다 무작위</b>로 보입니다. 공정성을 위한 것이며 결과 집계와는 무관합니다.'], '한 번 제출하면 바꿀 수 없습니다. 제출 직후 내 투표만 한 번 확인할 수 있습니다.')
+  vote: nm => nm ? rkSec(['<b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.', '<b>기명 투표</b>입니다. 제출 전에 아래 칸에 <b>성명을 직접 입력</b>하고 <b>손서명</b>한 뒤 동의하면, 메일 인증과 함께 <b>평가표 서명을 갈음</b>합니다. 입력한 성명이 <b>등록된 이름과 다르면 제출되지 않습니다</b>.', '평가와 서명은 <b>이 화면에서 잠가</b> 보내므로 주최자·관리자·서버는 볼 수 없고, 마감 뒤 <b>지정된 열람자만</b> 개표해 위원별 평가표를 봅니다.', '제출하면 제출 시각과 확인값이 든 <b>제출 확인 메일</b>이 갑니다.', '후보 순서는 <b>위원마다 무작위</b>로 보입니다. 공정성을 위한 것이며 결과 집계와는 무관합니다.'], '한 번 제출하면 바꿀 수 없습니다.') : rkSec(['<b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.', '투표지에는 이름·메일·시각이 저장되지 않으며, <b>이 화면에서 잠가</b> 보냅니다.', '주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 개표합니다.', '후보 순서는 <b>위원마다 무작위</b>로 보입니다. 공정성을 위한 것이며 결과 집계와는 무관합니다.'], '한 번 제출하면 바꿀 수 없습니다. 제출 직후 내 투표만 한 번 확인할 수 있습니다.')
 };
 const rkMeth = m => m === 'score' ? '배점 평가' : '순위 매기기';
 
@@ -1167,12 +1167,20 @@ function rkSigSvg(str, w) {
   const d = String(str || '').split('|').map(x => { const p = x.trim().split(' ').filter(Boolean); return p.length ? 'M' + p.join('L') + (p.length === 1 ? 'l0.5,0' : '') : ''; }).join('');
   return `<svg viewBox="0 0 600 200" style="width:${w || 240}px;max-width:100%;height:auto;background:#fff;border-bottom:1px solid #94a3b8;vertical-align:bottom" role="img" aria-label="서명"><path d="${d}" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
+function rkKoDate(s) { const d = s ? new Date(String(s).replace(' ', 'T')) : new Date(); return isNaN(d) ? String(s || '').slice(0, 10) : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`; }
+const rkN = s => String(s || '').replace(/\s+/g, '');
+document.addEventListener('input', e => { const t = e.target; if (!t || !t.classList || !t.classList.contains('rv-w') || !RV.who) return; RV.who[{ 'rv-wn': 'name', 'rv-wd': 'dept', 'rv-wp': 'pos' }[t.id]] = t.value; });
 function rkSigBox() {
   if (!RV.d || !RV.d.named) return '';
+  if (!RV.who) RV.who = { name: '', dept: (RV.d.who || {}).dept || '', pos: (RV.d.who || {}).pos || '' };
   return `<div id="rv-sigbox" style="margin-top:16px;border:2px solid #7c3aed;border-radius:12px;padding:12px 14px;background:#faf5ff"><b style="color:#5b21b6">✍ 서명 (평가표 서명 갈음)</b>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 10px">
+      <label style="margin:0">성명 <span class="req">*</span><span class="hint">직접 입력 · 등록된 이름과 다르면 제출되지 않음</span><input id="rv-wn" class="rv-w" autocomplete="off" placeholder="본인 성명" value="${esc(RV.who.name)}"></label>
+      <label style="margin:0">소속<span class="hint">틀리면 고치기</span><input id="rv-wd" class="rv-w" value="${esc(RV.who.dept)}" placeholder="예: 국제협력팀"></label>
+      <label style="margin:0">직급<span class="hint">틀리면 고치기</span><input id="rv-wp" class="rv-w" value="${esc(RV.who.pos)}" placeholder="예: 교수, 팀장, 처장"></label></div>
     <p class="sub" style="margin:4px 0 8px">아래 칸에 손가락·펜·마우스로 서명해 주십시오.</p>
     <canvas id="rv-sig" width="600" height="200" style="display:block;width:100%;max-width:600px;aspect-ratio:3/1;background:#fff;border:1px dashed #a78bfa;border-radius:8px;touch-action:none;cursor:crosshair"></canvas>
-    <div class="row" style="margin-top:6px"><span class="sub">${esc(RV.d.name || '')}</span><span class="sp"></span><button class="ghost sm" data-rk="sigclr">서명 지우기</button></div>
+    <div class="row" style="margin-top:6px"><span class="sub">서명일 ${rkKoDate()}</span><span class="sp"></span><button class="ghost sm" data-rk="sigclr">서명 지우기</button></div>
     <label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-weight:600"><input type="checkbox" id="rv-agree" style="flex:none;width:22px;height:22px;min-height:0;padding:0;margin-top:2px;appearance:auto;-webkit-appearance:checkbox;accent-color:#7c3aed"${RV.agree ? ' checked' : ''}> <span>본인이 직접 평가하였으며, 이 화면 서명과 메일 인증으로 평가표 서명을 갈음하는 데 동의합니다.</span></label></div>`;
 }
 function rkSigPad() {
@@ -1278,7 +1286,7 @@ async function rkTallyHere(first) {
   for (const env of o.ballots) {
     const b = await RKC.open(env, me); if (!b) { lock++; continue; }
     const good = rkValid(b, o.n, o.method, crit); if (good) ok.push(b); else bad++;
-    if (o.named && env.w) per.push({ name: env.w.name, email: env.w.email, at: env.w.at, h: String(env.w.h || '').slice(0, 16), ok: env.w.ok === true && (!b.name || b.name === env.w.name) && good, sig: typeof b.sig === 'string' ? b.sig : '', b: good ? (b.s || b.r) : null });
+    if (o.named && env.w) per.push({ name: env.w.name, dept: String(b.dept || '').slice(0, 80), pos: String(b.pos || '').slice(0, 40), typed: String(b.name || '').slice(0, 40), email: env.w.email, at: env.w.at, h: String(env.w.h || '').slice(0, 16), ok: env.w.ok === true && (!env.w.name || rkN(b.name) === rkN(env.w.name)) && good, sig: typeof b.sig === 'string' ? b.sig : '', b: good ? (b.s || b.r) : null });
   }
   if (lock && !ok.length && o.ballots.length) throw new Error('이 PC의 열쇠로는 투표지를 열 수 없습니다. 등록한 PC의 같은 브라우저인지 확인해 주십시오.');
   const res = o.method === 'score' ? rkTallyScore(ok, o.n, crit) : rkTallyRank(ok, o.n);
@@ -1355,10 +1363,10 @@ function rkSheetsDoc() {
     : `<table><thead><tr><th style="width:80px">순위</th><th>${L.cand}</th></tr></thead><tbody>${x.b.map((i, k) => `<tr><td>${k + 1}</td><td class="l">${esc(rkCand(nm, i))}</td></tr>`).join('')}</tbody></table>`;
   const page = (x, k) => `<section class="pg"><div class="hd"><span>대외비 · ${d.kind === 'general' ? '내부 투표 자료' : '인사 심의 자료'}</span><span>${k + 1} / ${r.named.length}</span></div>
     <h1>${d.kind === 'general' ? '평가표' : '심의 평가표'}</h1><p class="ti">${esc(d.title)}</p>
-    <table class="meta"><tr><th>${L.voter}</th><td>${esc(x.name || '')}</td><th>메일</th><td>${esc(x.email)}</td></tr><tr><th>평가 방식</th><td>${rkMeth(d.method)}</td><th>제출 시각</th><td>${esc(x.at)}</td></tr></table>
+    <table class="meta"><tr><th>성명</th><td>${esc(x.typed || x.name || '')}</td><th>소속</th><td>${esc(x.dept || '')}</td></tr><tr><th>직급</th><td>${esc(x.pos || '')}</td><th>메일</th><td>${esc(x.email)}</td></tr><tr><th>평가 방식</th><td>${rkMeth(d.method)}</td><th>제출 시각</th><td>${esc(x.at)}</td></tr></table>
     ${tbl(x)}
     <div class="sg"><div class="cf">위 평가는 본인이 직접 하였으며, 본인 메일 인증과 화면 손서명으로 평가표 서명을 갈음합니다.<br>확인값 <code>${esc(x.h)}</code> ${x.ok ? '✓ 제출 뒤 변경 없음' : '<b style="color:#c62828">⚠ 확인값 불일치</b>'}</div>
-      <div class="sb"><div class="sn">${x.sig ? rkSigSvg(x.sig, 260) : '<span class="mute">(서명 그림 없음)</span>'}</div><div class="nm">${L.voter} ${esc(x.name || x.email)} (서명)</div></div></div>
+      <div class="sb"><div class="sn">${x.sig ? rkSigSvg(x.sig, 260) : '<span class="mute">(서명 그림 없음)</span>'}</div><div class="nm">${rkKoDate(x.at)}<br>${esc([x.dept, x.pos].filter(Boolean).join(' '))} ${esc(x.typed || x.name || x.email)} (서명)</div></div></div>
     <div class="ft">저장 ${esc(stamp)} · ${esc(d.me || '')} · ${esc(APPNAME)} · 무단 복제·배포 금지</div></section>`;
   const name = '위원별평가표_' + String(d.title).replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + '_' + String(now.getFullYear()).slice(2) + pad(now.getMonth() + 1) + pad(now.getDate());
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(name)}</title><style>
@@ -1386,7 +1394,7 @@ function rkNamedHtml(r, nm, sc, d) {
     : `<ol style="margin:6px 0 0;padding-left:22px">${x.b.map(i => `<li>${esc(rkCand(nm, i))}</li>`).join('')}</ol>`;
   return `<section class="card" id="rw-named"><div class="row"><h2 style="margin:0">위원별 평가표 (기명)</h2><span class="sp"></span><button class="pri" data-rk="wpdf">위원별 PDF 저장 (1인 1장)</button></div><p class="sub" style="margin-top:-4px">본인 메일 인증과 화면 손서명으로 평가표 서명을 갈음한 기록입니다. 확인값 ✓ 일치 = 제출 뒤 내용이 바뀌지 않음. 인쇄해 결재 서류에 붙일 수 있습니다.</p>
     ${r.named.map(x => `<div class="rk-ps" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;break-inside:avoid;page-break-inside:avoid">
-      <div class="row"><b style="font-size:16px">${esc(x.name || x.email)}</b><span class="sub">${esc(x.email)}</span><span class="sp"></span><span class="sub">제출 ${esc(x.at)}</span></div>${body(x)}
+      <div class="row"><b style="font-size:16px">${esc(x.name || x.typed || x.email)}</b><span>${esc([x.dept, x.pos].filter(Boolean).join(' · '))}</span><span class="sub">${esc(x.email)}</span><span class="sp"></span><span class="sub">제출 ${esc(x.at)}</span></div>${body(x)}
       <div class="row" style="align-items:flex-end;margin-top:10px"><span class="sub">확인값 <code>${esc(x.h)}</code> ${x.ok ? '<span class="tag ok">✓ 일치</span>' : bad}</span><span class="sp"></span><span style="text-align:right"><span class="sub">서명</span><br>${x.sig ? rkSigSvg(x.sig, 220) : `<span class="sub">${x.sigDropped ? '(투표지 보관 기간이 지나 서명 그림 없음)' : '(서명 없음)'}</span>`}</span></div></div>`).join('')}</section>`;
 }
 function rkXlsxRows() {
@@ -1398,9 +1406,9 @@ function rkXlsxRows() {
     .concat([[], ['집계 기준: ' + r.rule]], r.notes.map(t => ['동점 처리: ' + rkCand(nm, t.a) + '·' + rkCand(nm, t.b) + ' → ' + t.by]), r.invalid ? [['무효 ' + r.invalid + '표']] : [], r.named ? rkXlsxNamed(r, nm, sc, C, d) : [['개인별 투표지는 무기명으로 저장되어 포함되지 않음']]);
 }
 function rkXlsxNamed(r, nm, sc, C, d) {
-  const out = [[], ['위원별 평가표(기명) — 본인 메일 인증 + 화면 손서명으로 서명 갈음, 서명 그림은 앱 화면·인쇄본 참조'], sc ? ['위원', '메일', '제출 시각', '확인값', '확인', rkLab(d.kind).cand, ...C.map(x => `${x.n}(${x.max})`), '총점'] : ['위원', '메일', '제출 시각', '확인값', '확인', '순위', rkLab(d.kind).cand]];
+  const out = [[], ['위원별 평가표(기명) — 본인 메일 인증 + 화면 손서명으로 서명 갈음, 서명 그림은 앱 화면·인쇄본 참조'], sc ? ['위원', '소속', '직급', '메일', '제출 시각', '확인값', '확인', rkLab(d.kind).cand, ...C.map(x => `${x.n}(${x.max})`), '총점'] : ['위원', '소속', '직급', '메일', '제출 시각', '확인값', '확인', '순위', rkLab(d.kind).cand]];
   for (const x of r.named) {
-    const h = [x.name, x.email, x.at, x.h, x.ok ? '일치' : '불일치'];
+    const h = [x.typed || x.name, x.dept || '', x.pos || '', x.email, x.at, x.h, x.ok ? '일치' : '불일치'];
     if (!x.b) { out.push(h.concat(['무효'])); continue; }
     if (sc) x.b.forEach((row, i) => { if (row) out.push(h.concat([rkCand(nm, i)], row, [row.reduce((t, v) => t + v, 0)])); });
     else x.b.forEach((i, k) => out.push(h.concat([k + 1, rkCand(nm, i)])));
@@ -1429,15 +1437,16 @@ document.addEventListener('click', async ev => {
   if (a === 'reset') { RV.order = []; return rkVoteRender(); }
   if (a === 'sigclr') { RV.sig = []; return rkSigPad(); }
   if (a === 'vsubmit') { try { RV.sheet = rkVoteSheet(); } catch (e) { return toast(errMsg(e)); }
-    if (RV.d.named) { if (!(RV.sig || []).some(x => x.length > 1) || rkSigEnc().length < 12) return toast('서명 칸에 서명해 주세요.'); if (!RV.agree) return toast('서명 갈음 동의에 체크해 주세요.'); }
-    return modal(`<h2>최종 확인</h2>${RV.sheet.html}${RV.d.named ? `<p class="sub" style="margin:8px 0 2px">서명 · ${esc(RV.d.name || '')}</p>${rkSigSvg(rkSigEnc(), 260)}` : ''}<p><b>제출하면 바꿀 수 없습니다.</b></p><div class="row"><span class="sp"></span><button data-act="close">돌아가기</button><button class="pri" data-rk="vsend">제출</button></div>`); }
+    if (RV.d.named) { const w = RV.who || {}; if (!rkN(w.name)) return toast('성명을 직접 입력해 주세요.'); if (RV.d.name && rkN(w.name) !== rkN(RV.d.name)) return toast(`입력한 성명이 등록된 이름(${RV.d.name})과 다릅니다.`);
+      if (!(RV.sig || []).some(x => x.length > 1) || rkSigEnc().length < 12) return toast('서명 칸에 서명해 주세요.'); if (!RV.agree) return toast('서명 갈음 동의에 체크해 주세요.'); }
+    return modal(`<h2>최종 확인</h2>${RV.sheet.html}${RV.d.named ? `<p class="sub" style="margin:8px 0 2px">${esc([RV.who.dept, RV.who.pos, RV.who.name].filter(Boolean).join(' '))} · 서명일 ${rkKoDate()}</p>${rkSigSvg(rkSigEnc(), 260)}` : ''}<p><b>제출하면 바꿀 수 없습니다.</b></p><div class="row"><span class="sp"></span><button data-act="close">돌아가기</button><button class="pri" data-rk="vsend">제출</button></div>`); }
   if (a === 'vsend') {
     try {
       const sh = RV.sheet, d = RV.d, raw = d.method === 'score' ? sh.body.s : sh.body.r; let body;
-      if (d.named) { const sig = rkSigEnc(); body = d.keyed ? Object.assign(await RKC.seal(Object.assign({}, sh.body, { name: d.name || '', sig }), RV.a.keys), { agree: true }) : { b: raw, sig, agree: true }; }
+      if (d.named) { const sig = rkSigEnc(), w = { name: RV.who.name.trim(), dept: RV.who.dept.trim(), pos: RV.who.pos.trim() }; body = d.keyed ? Object.assign(await RKC.seal(Object.assign({}, sh.body, w, { sig }), RV.a.keys), { agree: true }) : { b: raw, sig, agree: true, who: w }; }
       else body = d.keyed ? await RKC.seal(sh.body, RV.a.keys) : raw;
       const rc = await run(() => api('apiRankVoteSubmit', RV.tok, RV.a.sess, body)); closeModal();
-      RV.done = sh.html + (d.named ? `<div style="margin-top:12px">${rkSigSvg(rkSigEnc(), 260)}</div>${rc && rc.h ? `<p style="margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#f5f3ff;border:1px solid #a78bfa">제출 시각 <b>${esc(rc.at)}</b> · 확인값 <code>${esc(rc.h)}</code><br><span class="sub">같은 내용의 제출 확인 메일을 보내 드렸습니다.</span></p>` : ''}` : ''); RV.sig = []; RV.agree = false; RV.d.voted = true; RV.a = null; toast('제출했습니다.'); rkVoteRender();
+      RV.done = sh.html + (d.named ? `<div style="margin-top:12px">${rkSigSvg(rkSigEnc(), 260)}</div>${rc && rc.h ? `<p style="margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#f5f3ff;border:1px solid #a78bfa">제출 시각 <b>${esc(rc.at)}</b> · 확인값 <code>${esc(rc.h)}</code><br><span class="sub">같은 내용의 제출 확인 메일을 보내 드렸습니다.</span></p>` : ''}` : ''); RV.sig = []; RV.agree = false; RV.who = null; RV.d.voted = true; RV.a = null; toast('제출했습니다.'); rkVoteRender();
     } catch (e) { if (/인증 시간/.test(errMsg(e))) { closeModal(); RV.a = null; rkVoteRender(); } } return;
   }
   /* 열람자 */
