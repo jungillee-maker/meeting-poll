@@ -2778,7 +2778,7 @@ function rkKindSel() {
   $('#rk-critbox').hidden = !sc; $('#rk-cl').textContent = g ? '선택지' : '후보 명단';
   $('#rk-ch').textContent = g ? '한 줄에 하나(예: 한식당 ○○, 중식당 △△)' : '한 줄에 한 명(예: 홍길동 · 국제협력팀 · 6급). 시트가 아닌 별도 저장소에 보관되고 메일에는 들어가지 않습니다'; $('#rk-vl').textContent = g ? '참여자' : '투표 위원';
 }
-document.addEventListener('change', e => { if (e.target && (e.target.name === 'rk-kind' || e.target.name === 'rk-meth')) rkKindSel(); });
+document.addEventListener('change', e => { if (e.target && (e.target.name === 'rk-kind' || e.target.name === 'rk-meth')) rkKindSel(); if (e.target && e.target.name === 'em-meth') { const b = $('#em-critbox'); if (b) b.hidden = e.target.value !== 'score'; } });
 document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('rk-cm')) rkCritSum(); });
 
 /* ───── 상세(주최자) ───── */
@@ -2803,7 +2803,7 @@ function rkRender() {
       <p class="sub">${d.sent ? '투표가 시작되어 열람자·PC를 더 바꿀 수 없습니다. 투표지는 위 PC에서만 열립니다.' : `열람자가 메일 링크(또는 <a href="${esc(d.viewUrl)}" target="_blank" rel="noopener">결과 화면</a>)에서 확인 코드를 넣고 '이 PC 등록'을 눌러야 초대 메일을 보낼 수 있습니다. 개표는 등록한 PC의 같은 브라우저에서만 됩니다. 분실 대비로 열람자 2명 이상 또는 PC 2대 이상 등록을 권합니다.`}</p></section>` : '';
   const vrows = d.list.map(v => `<tr><td><b>${esc(v.name || '—')}</b></td><td>${esc(v.email)}</td><td>${v.voted ? '<span class="tag ok">투표함</span>' : v.invitedAt ? '<span class="tag">대기</span>' : '<span class="tag off">미발송</span>'}</td>
     <td>${v.excl.length ? `<span class="sub">제척: ${esc(v.excl.map(i => rkCand(nm, i)).join(', '))}</span> ` : ''}${live && !v.voted && d.hasCands && !gen ? `<button class="ghost sm" data-rk="excl" data-id="${esc(v.token)}">제척</button>` : ''}${live && !v.voted ? `<button class="ghost sm danger" data-rk="vdel" data-id="${esc(v.token)}">빼기</button>` : ''}</td></tr>`).join('');
-  $('#app').innerHTML = (d.keyed ? RK_SEC.org(d.named) : '') + `<section class="card"><div class="row"><h2 style="margin:0">${esc(d.title)}</h2>${rkTag(st)}<span class="sp"></span><span class="sub">${d.named ? (d.simple ? '<b style="color:#7c3aed">기명</b>' : '<b style="color:#7c3aed">기명(서명 갈음)</b>') : '무기명'} · ${gen ? '일반' : '인사 심의'} · ${rkMeth(d.method)}</span></div>
+  $('#app').innerHTML = (d.keyed ? RK_SEC.org(d.named) : '') + `<section class="card"><div class="row"><h2 style="margin:0">${esc(d.title)}</h2>${rkTag(st)}<span class="sp"></span><span class="sub">${d.named ? (d.simple ? '<b style="color:#7c3aed">기명</b>' : '<b style="color:#7c3aed">기명(서명 갈음)</b>') : '무기명'} · ${gen ? '일반' : '인사 심의'} · ${rkMeth(d.method)}</span>${!d.sent ? ' <button class="ghost sm" data-rk="editmeth" title="초대 메일을 보내기 전에만 바꿀 수 있습니다">방식 바꾸기</button>' : ''}</div>
     ${d.purpose ? `<p style="margin:8px 0 0">${esc(d.purpose)}</p>` : ''}${d.desc ? `<p class="sub" style="white-space:pre-wrap">${esc(d.desc)}</p>` : ''}
     <div class="stat" style="margin-top:12px"><div><b>${d.voted}/${d.invited || d.voters}</b><span>투표 / 초대</span></div><div><b>${d.deadline ? esc(fD(d.deadline)) : '—'}</b><span>마감</span></div><div><b>${d.n || '—'}</b><span>${L.cand}</span></div></div>
     ${needKey && d.hasCands ? '<p style="color:#b45309;margin:12px 0 0"><b>열람자 PC가 아직 등록되지 않아 초대 메일을 보낼 수 없습니다.</b> 아래 \'등록 요청 메일 보내기\'를 눌러 주십시오.</p>' : ''}
@@ -3251,6 +3251,15 @@ document.addEventListener('click', async ev => {
   const pid = RK.d && RK.d.id; if (!pid) return;
   if (a === 'setc' || a === 'setc2') { try { const c = rkReadCands($('#rk-c').value, RK.d.method === 'yesno' ? 1 : 2); RK.d = await run(() => api('apiRankUpdate', BOOT.key, pid, { cands: c }), '명단을 저장했습니다.'); closeModal(); rkRender(); } catch (e) { toast(errMsg(e)); } return; }
   if (a === 'editc') { return modal(`<h2>${rkLab(RK.d.kind).cand} 명단 고치기</h2><p class="sub">한 줄에 하나. 바꾸면 제척 지정이 풀립니다.</p><textarea id="rk-c" rows="8">${esc(RK.d.cands.join('\n'))}</textarea><div class="row" style="margin-top:12px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="setc2">저장</button></div>`); }
+  if (a === 'editmeth') { const d = RK.d, r = (n, v, t, h, on) => `<label class="ap-opt"><input type="radio" name="${n}" value="${v}"${on ? ' checked' : ''}> <b>${t}</b> <span class="hint">${h}</span></label>`;
+    modal(`<h2>투표 방식 바꾸기</h2><p class="sub" style="margin-top:-4px">초대 메일을 보내기 전에만 바꿀 수 있습니다. 후보·위원·열람자는 그대로 둡니다.</p>
+      <label>기명 여부</label>${r('em-named', '', '무기명', '누가 어떻게 투표했는지 아무도 모름', !d.named)}${r('em-named', '1', d.simple ? '기명' : '기명(서명 갈음)', d.simple ? '결과에 참여자별 선택이 나옴' : '메일 인증 + 손서명, 열람자에게 위원별 평가표', d.named)}
+      <label style="margin-top:10px">투표 방식</label>${r('em-meth', 'rank', '순위 매기기', '후보 2개(명) 이상', d.method === 'rank' || !d.method)}${r('em-meth', 'score', '항목별 배점 평가', '배점 합계 100점, 후보 2개(명) 이상', d.method === 'score')}${r('em-meth', 'yesno', '찬반', '후보마다 찬성·반대·제척, 1개(명)부터', d.method === 'yesno')}
+      <div id="em-critbox"${d.method === 'score' ? '' : ' hidden'}><label>평가 항목·배점</label>${rkCritHtml(d.crit)}</div>
+      <div class="row" style="margin-top:12px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="setmeth">저장</button></div>`); return rkCritSum(); }
+  if (a === 'setmeth') { try { const m = (document.querySelector('input[name=em-meth]:checked') || {}).value || 'rank', nd = (document.querySelector('input[name=em-named]:checked') || {}).value === '1', o = { method: m };
+    if (nd !== !!RK.d.named) o.named = nd; if (m === 'score') { const cr = rkReadCrit(); o.crit = cr.crit; o.trim = cr.trim; }
+    RK.d = await run(() => api('apiRankUpdate', BOOT.key, pid, o), '투표 방식을 저장했습니다.'); closeModal(); rkRender(); } catch (e) { toast(errMsg(e)); } return; }
   if (a === 'editcrit') { modal(`<h2>배점표 고치기</h2>${rkCritHtml(RK.d.crit)}<div class="row" style="margin-top:12px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="setcrit">저장</button></div>`); return rkCritSum(); }
   if (a === 'setcrit') { try { const cr = rkReadCrit(); RK.d = await run(() => api('apiRankUpdate', BOOT.key, pid, { crit: cr.crit, trim: cr.trim }), '배점표를 저장했습니다.'); closeModal(); rkRender(); } catch (e) { toast(errMsg(e)); } return; }
   if (a === 'vinv') { try { await run(() => api('apiRankViewerInvite', BOOT.key, pid), n => n ? `열람자 ${n}명에게 등록 요청 메일을 보냈습니다.` : '모든 열람자가 이미 등록했습니다.'); } catch (e) {} return; }
