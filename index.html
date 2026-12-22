@@ -2604,16 +2604,16 @@ const RK_SEC = {
   vote: nm => nm ? rkSec(['<b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.', '<b>기명 투표</b>입니다. 제출 전에 아래 칸에 <b>성명을 직접 입력</b>하고 <b>손서명</b>한 뒤 동의하면, 메일 인증과 함께 <b>평가표 서명을 갈음</b>합니다. 입력한 성명이 <b>등록된 이름과 다르면 제출되지 않습니다</b>.', '평가와 서명은 <b>이 화면에서 잠가</b> 보내므로 주최자·관리자·서버는 볼 수 없고, 마감 뒤 <b>지정된 열람자만</b> 개표해 위원별 평가표를 봅니다.', '제출하면 제출 시각과 확인값이 든 <b>제출 확인 메일</b>이 갑니다.', '후보 순서는 <b>위원마다 무작위</b>로 보입니다. 공정성을 위한 것이며 결과 집계와는 무관합니다.'], '한 번 제출하면 바꿀 수 없습니다.') : rkSec(['<b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.', '투표지에는 이름·메일·시각이 저장되지 않으며, <b>이 화면에서 잠가</b> 보냅니다.', '주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 개표합니다.', '후보 순서는 <b>위원마다 무작위</b>로 보입니다. 공정성을 위한 것이며 결과 집계와는 무관합니다.'], '한 번 제출하면 바꿀 수 없습니다. 제출 직후 내 투표만 한 번 확인할 수 있습니다.')
 };
 const rkMeth = m => m === 'score' ? '배점 평가' : m === 'yesno' ? '찬반' : '순위 매기기';
-const RK_YN = ['찬성', '반대', '기권'];
-/* 찬반 결과표(후보·안건별 찬성·반대·기권·찬성률) */
+const RK_YN = ['찬성', '반대', '제척'];
+/* 찬반 결과표(후보·안건별 찬성·반대·제척·찬성률; 제척은 분모에서 뺌) */
 function rkYesTable(r, nm, L) {
-  return `<div class="scroll"><table class="inv"><thead><tr><th>${esc(L)}</th><th>찬성</th><th>반대</th><th>기권</th><th>투표</th><th>찬성률</th><th></th></tr></thead><tbody>${r.rows.map(x => `<tr><td><b>${esc(rkCand(nm, x.idx))}</b></td><td style="color:#1d4ed8;font-weight:700">${x.yes}</td><td style="color:#c62828;font-weight:700">${x.no}</td><td>${x.abs}</td><td>${x.votes}</td><td>${x.rate == null ? '—' : x.rate + '%'}</td><td>${x.pass ? '<span class="tag ok">과반 찬성</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="inv"><thead><tr><th>${esc(L)}</th><th>찬성</th><th>반대</th><th>제척</th><th>찬반 투표</th><th>찬성률</th><th></th></tr></thead><tbody>${r.rows.map(x => `<tr><td><b>${esc(rkCand(nm, x.idx))}</b></td><td style="color:#1d4ed8;font-weight:700">${x.yes}</td><td style="color:#c62828;font-weight:700">${x.no}</td><td>${x.abs}</td><td>${x.votes}</td><td>${x.rate == null ? '—' : x.rate + '%'}</td><td>${x.pass ? '<span class="tag ok">과반 찬성</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function rkTallyYes(ballots, n) {
   const rows = [...Array(n).keys()].map(i => ({ idx: i, rank: i + 1, tie: false, yes: 0, no: 0, abs: 0, votes: 0 }));
-  ballots.forEach(b => (b.e || []).forEach((v, i) => { const x = rows[i]; if (!x || v === null || v === undefined) return; x.votes++; if (v === 0) x.yes++; else if (v === 1) x.no++; else x.abs++; }));
+  ballots.forEach(b => (b.e || []).forEach((v, i) => { const x = rows[i]; if (!x || v === null || v === undefined) return; if (v === 2) { x.abs++; return; } x.votes++; if (v === 0) x.yes++; else x.no++; }));
   rows.forEach(x => { x.rate = x.votes ? Math.round(x.yes / x.votes * 1000) / 10 : null; x.pass = x.votes > 0 && x.yes * 2 > x.votes; });
-  return { method: 'yesno', n, ballots: ballots.length, rows, notes: [], rule: '후보(안건)마다 찬성·반대·기권을 셈. 찬성률 = 찬성 ÷ 그 항목에 투표한 수. 찬성이 과반이면 과반 찬성 표시(가결 기준은 규정에 따름)' };
+  return { method: 'yesno', n, ballots: ballots.length, rows, notes: [], rule: '후보(안건)마다 찬성·반대·제척을 셈. 제척은 그 후보 집계에서 뺌. 찬성률 = 찬성 ÷ (찬성+반대). 찬성이 과반이면 과반 찬성 표시(가결 기준은 규정에 따름)' };
 }
 
 /* 집계(서버 rankTally_·scoreTally_와 같은 규칙) */
@@ -2679,7 +2679,7 @@ function rgNew() {
     <label>방식<span class="req">*</span></label>
     <label class="ap-opt"><input type="radio" name="rg-meth" value="rank" checked> <b>순위 매기기</b> <span class="hint">모든 선택지에 1위부터 순위 → 평균 순위로 결정</span></label>
     <label class="ap-opt"><input type="radio" name="rg-meth" value="score"> <b>항목별 배점 평가</b> <span class="hint">항목별 배점(합계 100점) 안에서 점수 → 평균 총점으로 순위</span></label>
-    <label class="ap-opt"><input type="radio" name="rg-meth" value="yesno"> <b>찬반</b> <span class="hint">안건(선택지)마다 찬성·반대·기권 → 찬성 수·찬성률. 1건부터 가능</span></label>
+    <label class="ap-opt"><input type="radio" name="rg-meth" value="yesno"> <b>찬반</b> <span class="hint">안건(선택지)마다 찬성·반대·제척 → 찬성 수·찬성률(제척 제외). 1건부터 가능</span></label>
     <label>기명 여부<span class="req">*</span></label>
     <label class="ap-opt"><input type="radio" name="rg-named" value="" checked> <b>무기명</b> <span class="hint">누가 무엇을 골랐는지 저장하지 않음. 결과는 합계만</span></label>
     <label class="ap-opt"><input type="radio" name="rg-named" value="1"> <b>기명</b> <span class="hint">결과 화면에 참여자별 선택이 함께 보임(서명·인증 없음)</span></label>
@@ -2728,8 +2728,8 @@ function rkReadCrit() {
 /* 받는 사람이 볼 초대 메일 미리보기(서버 rkMailBody_와 같은 내용) */
 function rkMailPrev(o) {
   const ph = (x, w) => x ? esc(x) : `<span class="ph">(${w})</span>`, hr = o.kind !== 'general', sc = o.method === 'score', L = rkLab(o.kind);
-  const sec = hr ? `<div style="margin:10px 0;background:#ecfdf5;border:2px solid #059669;border-radius:12px;padding:12px 14px"><b style="color:#065f46">🔒 이 투표의 보안 장치</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.7;color:#064e3b"><li><b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.</li>${o.named ? '<li><b>기명 투표</b>입니다. 제출 때 화면에 <b>서명</b>하며, 이것으로 평가표 서명을 갈음합니다. 투표지는 투표 화면에서 <b>잠가서</b> 보냅니다.</li>' : '<li>투표지에는 이름·메일·시각이 저장되지 않으며, 투표 화면에서 <b>잠가서</b> 보냅니다.</li>'}<li>${o.named ? '위원별 평가표는 마감 뒤 <b>지정된 열람자만</b> 등록된 PC에서 봅니다. 주최자·관리자는 볼 수 없습니다.' : '주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 등록된 PC에서 개표합니다.'}</li><li>진행 순서: 아래 버튼 → 메일로 받은 6자리 코드 입력 → ${sc ? '항목별 점수 입력' : o.method === 'yesno' ? '후보별 찬성·반대·기권' : '순위 매기기'}${o.named ? ' → 서명' : ''} → 제출(1회)</li></ul><div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:#fff7ed;border:1px solid #f97316;color:#9a3412;font-weight:700">⚠ 한 번 제출하면 바꿀 수 없습니다. 이 링크는 본인 전용이니 전달하지 마십시오.</div></div>`
-    : `<ul class="sub" style="margin:10px 0 0;padding-left:18px;line-height:1.7">${o.simple ? '<li>버튼을 누르면 <b>바로 투표</b>할 수 있습니다(로그인·인증 없음).</li>' : '<li>링크를 열면 이 메일 주소로 <b>6자리 인증 코드</b>가 갑니다.</li>'}${o.named ? (o.simple ? '<li><b>기명 투표</b>입니다. 주최자가 누가 어떻게 투표했는지 볼 수 있습니다.</li>' : '<li><b>기명 투표</b>입니다. 제출 때 화면에 서명하며, 지정된 열람자가 개인별 평가를 봅니다.</li>') : '<li><b>무기명</b>입니다. 주최자·관리자도 개인별 투표를 볼 수 없습니다.</li>'}<li>${sc ? `각 ${L.cand}을(를) 평가 항목별 배점(합계 100점) 안에서 점수로 평가합니다.` : o.method === 'yesno' ? `${L.cand}마다 찬성·반대·기권 중 하나를 고릅니다.` : `모든 ${L.cand}에 1위부터 순위를 매깁니다.`}</li><li>한 번 제출하면 <b>바꿀 수 없습니다</b>.</li></ul>`;
+  const sec = hr ? `<div style="margin:10px 0;background:#ecfdf5;border:2px solid #059669;border-radius:12px;padding:12px 14px"><b style="color:#065f46">🔒 이 투표의 보안 장치</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.7;color:#064e3b"><li><b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.</li>${o.named ? '<li><b>기명 투표</b>입니다. 제출 때 화면에 <b>서명</b>하며, 이것으로 평가표 서명을 갈음합니다. 투표지는 투표 화면에서 <b>잠가서</b> 보냅니다.</li>' : '<li>투표지에는 이름·메일·시각이 저장되지 않으며, 투표 화면에서 <b>잠가서</b> 보냅니다.</li>'}<li>${o.named ? '위원별 평가표는 마감 뒤 <b>지정된 열람자만</b> 등록된 PC에서 봅니다. 주최자·관리자는 볼 수 없습니다.' : '주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 등록된 PC에서 개표합니다.'}</li><li>진행 순서: 아래 버튼 → 메일로 받은 6자리 코드 입력 → ${sc ? '항목별 점수 입력' : o.method === 'yesno' ? '후보별 찬성·반대·제척' : '순위 매기기'}${o.named ? ' → 서명' : ''} → 제출(1회)</li></ul><div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:#fff7ed;border:1px solid #f97316;color:#9a3412;font-weight:700">⚠ 한 번 제출하면 바꿀 수 없습니다. 이 링크는 본인 전용이니 전달하지 마십시오.</div></div>`
+    : `<ul class="sub" style="margin:10px 0 0;padding-left:18px;line-height:1.7">${o.simple ? '<li>버튼을 누르면 <b>바로 투표</b>할 수 있습니다(로그인·인증 없음).</li>' : '<li>링크를 열면 이 메일 주소로 <b>6자리 인증 코드</b>가 갑니다.</li>'}${o.named ? (o.simple ? '<li><b>기명 투표</b>입니다. 주최자가 누가 어떻게 투표했는지 볼 수 있습니다.</li>' : '<li><b>기명 투표</b>입니다. 제출 때 화면에 서명하며, 지정된 열람자가 개인별 평가를 봅니다.</li>') : '<li><b>무기명</b>입니다. 주최자·관리자도 개인별 투표를 볼 수 없습니다.</li>'}<li>${sc ? `각 ${L.cand}을(를) 평가 항목별 배점(합계 100점) 안에서 점수로 평가합니다.` : o.method === 'yesno' ? `${L.cand}마다 찬성·반대·제척 중 하나를 고릅니다.` : `모든 ${L.cand}에 1위부터 순위를 매깁니다.`}</li><li>한 번 제출하면 <b>바꿀 수 없습니다</b>.</li></ul>`;
   return `<div class="mh">${L.voter}에게 가는 메일 미리보기 · 제목줄: <b>[${esc(APPNAME)}] ${L.vote} 요청: ${ph(o.title, '제목')}</b></div><div class="mb">
     <h4>${ph(o.title, '제목')}</h4><p>○○○님, ${L.vote}에 참여해 주시기 바랍니다.${o.purpose ? '<br>' + esc(o.purpose) : ''}</p>
     ${o.desc ? `<p style="white-space:pre-wrap;color:var(--mute)">${esc(o.desc)}</p>` : ''}
@@ -2756,7 +2756,7 @@ function rkNew() {
     <label>평가 방식<span class="req">*</span></label>
     <label class="ap-opt"><input type="radio" name="rk-meth" value="rank" checked> <b>순위 매기기</b> <span class="hint">모든 후보에 1위부터 순위 → 평균 순위로 결정</span></label>
     <label class="ap-opt"><input type="radio" name="rk-meth" value="score"> <b>항목별 배점 평가</b> <span class="hint">평가 항목별 배점(합계 100점) 안에서 후보마다 점수 → 평균 총점으로 순위</span></label>
-    <label class="ap-opt"><input type="radio" name="rk-meth" value="yesno"> <b>찬반</b> <span class="hint">후보(안건)마다 찬성·반대·기권 → 후보별 찬성 수·찬성률. 1명(1건)부터 가능</span></label>
+    <label class="ap-opt"><input type="radio" name="rk-meth" value="yesno"> <b>찬반</b> <span class="hint">후보(안건)마다 찬성·반대·제척 → 후보별 찬성 수·찬성률(제척 제외). 1명(1건)부터 가능</span></label>
     <label>기명 여부<span class="req">*</span></label>
     <label class="ap-opt"><input type="radio" name="rk-named" value="" checked> <b>무기명</b> <span class="hint">누가 어떤 표를 냈는지 저장하지 않음. 결과는 합계만</span></label>
     <label class="ap-opt"><input type="radio" name="rk-named" value="1"> <b>기명 (서명 갈음)</b> <span class="hint">위원이 메일 인증 뒤 화면에 손서명하고 동의 → 평가표 서명을 갈음. 열람자는 위원별 평가표(이름·서명·제출 시각·확인값)를 보고 인쇄·Excel로 보관. 위원에게 제출 확인 메일</span></label>
@@ -2945,7 +2945,7 @@ function rkVoteRender0() {
   }
   if (d.method === 'yesno') {
     RV.e = RV.e || {}; const done = all.every(i => RV.e[i] !== undefined);
-    return app.innerHTML = info + vf + `<section class="card"><h2>찬반 투표</h2><p class="sub" style="margin-top:-4px">${unit}마다 찬성·반대·기권 중 하나를 눌러 주십시오.${all.length > 1 ? ` (${unit} 순서는 사람마다 무작위)` : ''}</p>
+    return app.innerHTML = info + vf + `<section class="card"><h2>찬반 투표</h2><p class="sub" style="margin-top:-4px">${unit}마다 찬성·반대·제척 중 하나를 눌러 주십시오. 이해관계 등으로 판단에서 빠져야 하면 <b>제척</b>을 고르십시오(그 후보 집계에서 빠짐).${all.length > 1 ? ` (${unit} 순서는 사람마다 무작위)` : ''}</p>
       <div style="display:grid;gap:10px;margin-top:10px">${all.map(i => `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px"><b style="display:block;margin-bottom:8px">${esc(rkCand(a.cands, i))}</b><div class="row" style="flex-wrap:nowrap;gap:6px">${RK_YN.map((t, v) => `<button data-rk="yn" data-id="${i}" data-v="${v}" style="flex:1;${RV.e[i] === v ? `background:${['#1d4ed8', '#c62828', '#475569'][v]};color:#fff;border-color:transparent` : ''}" aria-pressed="${RV.e[i] === v}">${t}</button>`).join('')}</div></div>`).join('')}</div>
       ${rkSigBox()}<div class="row" style="margin-top:16px"><span class="sp"></span><button class="pri" data-rk="vsubmit"${done ? '' : ' disabled'}>제출</button></div></section>`;
   }
@@ -2971,7 +2971,7 @@ function rkVoteSheet() {
   }
   if (d.method === 'yesno') {
     const e = [...Array(d.n).keys()].map(i => all.includes(i) ? (RV.e || {})[i] : null);
-    if (all.some(i => e[i] === undefined)) throw new Error('모든 항목에 찬성·반대·기권 중 하나를 골라 주십시오.');
+    if (all.some(i => e[i] === undefined)) throw new Error('모든 항목에 찬성·반대·제척 중 하나를 골라 주십시오.');
     return { body: { e }, html: `<table class="inv"><tbody>${all.map(i => `<tr><td>${esc(rkCand(a.cands, i))}</td><td><b style="color:${['#1d4ed8', '#c62828', '#475569'][e[i]]}">${RK_YN[e[i]]}</b></td></tr>`).join('')}</tbody></table>` };
   }
   return { body: { r: RV.order.slice() }, html: `<ol>${RV.order.map(i => `<li>${esc(rkCand(a.cands, i))}</li>`).join('')}</ol>` };
@@ -3138,7 +3138,7 @@ function rkNamedHtml(r, nm, sc, d) {
 }
 function rkXlsxRows() {
   const d = RW.d, r = RW.res, nm = RW.names, sc = r.method === 'score', C = r.crit || [];
-  if (r.method === 'yesno') return [[d.title], [rkMeth(d.method), '투표 ' + r.ballots + '명 / 초대 ' + r.voters + '명', '개표 ' + r.at, r.by], [], [rkLab(d.kind).cand, '찬성', '반대', '기권', '투표', '찬성률(%)', '과반 찬성']]
+  if (r.method === 'yesno') return [[d.title], [rkMeth(d.method), '투표 ' + r.ballots + '명 / 초대 ' + r.voters + '명', '개표 ' + r.at, r.by], [], [rkLab(d.kind).cand, '찬성', '반대', '제척', '찬반 투표', '찬성률(%)', '과반 찬성']]
     .concat(r.rows.map(x => [rkCand(nm, x.idx), x.yes, x.no, x.abs, x.votes, x.rate ?? '', x.pass ? 'O' : '']), [[], ['집계 기준: ' + r.rule]], r.invalid ? [['무효 ' + r.invalid + '표']] : [], r.named ? rkXlsxNamed(r, nm, sc, C, d) : [['개인별 투표지는 무기명으로 저장되어 포함되지 않음']]);
   const hdr = sc ? ['순위', rkLab(d.kind).cand, '평균 총점', ...C.map(x => `${x.n}(${x.max})`), '전체 평균', '최고', '최저', '받은 표', '비고'] : ['순위', rkLab(d.kind).cand, '평균 순위', '보르다 점수', '보르다 평균', '1순위 득표', '받은 표', '비고'];
   const row = x => sc ? [x.rank, rkCand(nm, x.idx), x.avg ?? '', ...x.crit.map(v => v ?? ''), x.raw ?? '', x.max ?? '', x.min ?? '', x.votes, [x.tie ? '동점' : '', x.trimmed ? '최고·최저 제외' : ''].filter(Boolean).join(', ')]
@@ -3371,7 +3371,7 @@ function lvNew(o) {
     <p class="sub" style="margin-top:-4px">안건만 적고 시작하면 화면에 QR이 뜹니다. 참석자는 폰으로 찍어 바로 투표합니다(로그인·메일 없음, 무기명). 같은 기기는 한 번만, 참석 인원을 넘는 표는 받지 않습니다.</p>
     <label for="lv-t">안건(질문)<span class="req">*</span></label><input id="lv-t" placeholder="예: 제2호 안건 원안 승인" value="${esc(o.title || '')}">
     <label>방식<span class="req">*</span></label>
-    <div class="row" style="gap:8px;flex-wrap:wrap">${['yesno', 'one', 'multi', 'rank'].map(t => `<label class="ap-opt" style="flex:1;min-width:150px;margin:0"><input type="radio" name="lv-ty" value="${t}" ${t === ty ? 'checked' : ''}> <b>${lvTypeKo(t)}</b> <span class="hint">${{ yesno: '찬성·반대·기권', one: '선택지 중 1개', multi: '1인 여러 표(서로 다른 후보, 최대 5)', rank: '선택지 전체에 1위부터' }[t]}</span></label>`).join('')}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">${['yesno', 'one', 'multi', 'rank'].map(t => `<label class="ap-opt" style="flex:1;min-width:150px;margin:0"><input type="radio" name="lv-ty" value="${t}" ${t === ty ? 'checked' : ''}> <b>${lvTypeKo(t)}</b> <span class="hint">${{ yesno: '찬성·반대·제척', one: '선택지 중 1개', multi: '1인 여러 표(서로 다른 후보, 최대 5)', rank: '선택지 전체에 1위부터' }[t]}</span></label>`).join('')}</div>
     <div id="lv-pb" ${ty === 'multi' ? '' : 'hidden'}><label for="lv-k">1인당 표 수<span class="req">*</span><span class="hint">2~5. 한 사람이 서로 다른 선택지에 이 수만큼까지 투표(같은 후보에 두 번은 불가)</span></label><select id="lv-k" style="max-width:160px">${[2, 3, 4, 5].map(k => `<option value="${k}" ${k === (o.pick || 3) ? 'selected' : ''}>${k}표</option>`).join('')}</select></div>
     <div id="lv-ob" ${ty === 'yesno' ? 'hidden' : ''}><label for="lv-o">선택지<span class="req">*</span><span class="hint">한 줄에 하나, 2~40개(안건·후보 여러 개 가능)</span></label><textarea id="lv-o" rows="6" placeholder="예:\n가안\n나안">${esc((o.opts || []).join('\n'))}</textarea></div>
     <label for="lv-n">참석 인원(투표 상한)<span class="req">*</span><span class="hint">이 수만큼 표가 들어오면 더 받지 않습니다</span></label><input id="lv-n" type="number" min="1" max="300" inputmode="numeric" style="max-width:160px" value="${esc(String(o.cap || LV.cap || ''))}">
@@ -3400,14 +3400,14 @@ function lvCount() { const s = LV.s, n = $('#lv-cnt'), b = $('#lv-bar'); if (n) 
 function lvResultHtml(r, opts, big) {
   if (!r) return '<div class="empty">결과가 없습니다.</div>';
   const fs = big ? 20 : 15;
-  if (r.type === 'each') return `<table style="width:100%;border-collapse:collapse;font-size:${fs}px"><tr style="text-align:left;color:#64748b;font-size:${fs - 3}px"><th style="padding:6px">후보</th><th>찬성</th><th>반대</th><th>기권</th><th style="width:38%">찬성률</th></tr>${r.each.map((e, i) => { const pc = r.total ? Math.round(e[0] / r.total * 1000) / 10 : 0; return `<tr style="border-top:1px solid #e2e8f0"><td style="padding:8px 6px"><b>${esc(opts[i] || '')}</b></td><td style="color:#2563eb;font-weight:800">${e[0]}</td><td style="color:#dc2626;font-weight:800">${e[1]}</td><td>${e[2]}</td><td><div class="row" style="gap:6px"><div style="flex:1;height:10px;background:var(--line);border-radius:99px;overflow:hidden"><div style="height:100%;width:${pc}%;background:#2563eb"></div></div><span class="sub">${pc}%</span></div></td></tr>`; }).join('')}</table><p class="sub" style="margin:8px 0 0">총 ${r.total}명 투표 · 찬성률은 투표한 사람 수 대비</p>`;
+  if (r.type === 'each') return `<table style="width:100%;border-collapse:collapse;font-size:${fs}px"><tr style="text-align:left;color:#64748b;font-size:${fs - 3}px"><th style="padding:6px">후보</th><th>찬성</th><th>반대</th><th>제척</th><th style="width:38%">찬성률<span style="font-weight:400">(제척 제외)</span></th></tr>${r.each.map((e, i) => { const dn = e[0] + e[1], pc = dn ? Math.round(e[0] / dn * 1000) / 10 : 0; return `<tr style="border-top:1px solid #e2e8f0"><td style="padding:8px 6px"><b>${esc(opts[i] || '')}</b></td><td style="color:#2563eb;font-weight:800">${e[0]}</td><td style="color:#dc2626;font-weight:800">${e[1]}</td><td>${e[2]}</td><td><div class="row" style="gap:6px"><div style="flex:1;height:10px;background:var(--line);border-radius:99px;overflow:hidden"><div style="height:100%;width:${pc}%;background:#2563eb"></div></div><span class="sub">${pc}%</span></div></td></tr>`; }).join('')}</table><p class="sub" style="margin:8px 0 0">총 ${r.total}명 투표 · 찬성률은 투표한 사람 수 대비</p>`;
   if (r.type === 'rank') return `<table style="width:100%;border-collapse:collapse;font-size:${fs}px"><tr style="text-align:left;color:#64748b;font-size:${fs - 3}px"><th style="padding:6px">순위</th><th>선택지</th><th>평균 순위</th><th>1순위 표</th></tr>${r.rank.rows.map(x => `<tr style="border-top:1px solid #e2e8f0"><td style="padding:8px 6px;font-weight:800;color:#004191">${x.rank}${x.tie ? ' (동점)' : ''}</td><td><b>${esc(opts[x.idx] || '')}</b></td><td>${x.avg == null ? '-' : x.avg}</td><td>${x.first}</td></tr>`).join('')}</table><p class="sub" style="margin:8px 0 0">총 ${r.total}표 · ${esc(r.rank.rule || '')}</p>`;
   const tot = r.total || 0, k = r.type === 'multi' ? (r.pick || 1) : 1, srt = [...r.counts].sort((a, b) => b - a), thr = srt[Math.min(k, srt.length) - 1] || 0;
   const col = (i) => r.type === 'yesno' ? ['#2563eb', '#dc2626', '#94a3b8'][i] : (r.counts[i] >= thr && r.counts[i] > 0 ? '#004191' : '#93c5fd');
   const idx = r.counts.map((c, i) => i); if (r.type !== 'yesno') idx.sort((a, b) => r.counts[b] - r.counts[a] || a - b);
   const many = idx.length > 8, bh = big ? (many ? 12 : 18) : 12, mg = many ? 6 : 10;
-  return idx.map((i, n) => { const c = r.counts[i], pc = tot ? Math.round(c / tot * 1000) / 10 : 0; return `<div style="margin:${mg}px 0"><div class="row" style="font-size:${many ? fs - 2 : fs}px">${r.type !== 'yesno' ? `<span style="width:2.2em;color:#64748b">${1 + r.counts.filter(x => x > c).length}</span>` : ''}<b>${esc(opts[i] || '')}</b><span class="sp"></span><b>${c}표</b><span class="sub" style="margin-left:8px;min-width:3.6em;text-align:right">${pc}%</span></div><div style="height:${bh}px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pc}%;background:${col(i)}"></div></div></div>`; }).join('')
-    + `<p class="sub" style="margin:10px 0 0">${r.type === 'multi' ? `투표 ${tot}명 · 표 ${r.marks}개(1인 최대 ${k}표) · 비율은 투표한 사람 수 대비` : `총 ${tot}표`}${r.type === 'yesno' && tot ? ` · 찬성 ${r.counts[0]} / 반대 ${r.counts[1]} / 기권 ${r.counts[2]}` : ''}</p>`;
+  return idx.map((i, n) => { const c = r.counts[i], yn = r.type === 'yesno', dn = yn ? r.counts[0] + r.counts[1] : tot, pc = yn && i === 2 ? null : dn ? Math.round(c / dn * 1000) / 10 : 0; return `<div style="margin:${mg}px 0"><div class="row" style="font-size:${many ? fs - 2 : fs}px">${r.type !== 'yesno' ? `<span style="width:2.2em;color:#64748b">${1 + r.counts.filter(x => x > c).length}</span>` : ''}<b>${esc(opts[i] || '')}</b><span class="sp"></span><b>${c}표</b><span class="sub" style="margin-left:8px;min-width:3.6em;text-align:right">${pc == null ? '집계 제외' : pc + '%'}</span></div><div style="height:${bh}px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pc == null ? 0 : pc}%;background:${col(i)}"></div></div></div>`; }).join('')
+    + `<p class="sub" style="margin:10px 0 0">${r.type === 'multi' ? `투표 ${tot}명 · 표 ${r.marks}개(1인 최대 ${k}표) · 비율은 투표한 사람 수 대비` : `총 ${tot}표`}${r.type === 'yesno' && tot ? ` · 찬성 ${r.counts[0]} / 반대 ${r.counts[1]} / 제척 ${r.counts[2]} · 비율은 찬성+반대 대비(제척 제외)` : ''}</p>`;
 }
 function lvRender() {
   const s = LV.s, open = s.status === 'open', url = lvUrl(s.id, s.code);
@@ -3444,7 +3444,7 @@ function lvVoteRender() {
     LVV.t = setTimeout(async () => { try { LVV.d = Object.assign(await api('apiLiveGet', LVV.id, LVV.code, lvDev()), { voted: true }); } catch (e) {} lvVoteRender(); }, 5000); return; }
   const big = 'display:block;width:100%;text-align:left;font-size:19px;padding:16px 18px;margin:10px 0;border-radius:14px';
   const body = d.type === 'each'
-    ? `<p class="sub">후보마다 찬성·반대·기권 중 하나를 고르세요.</p>${d.opts.map((o, i) => `<div style="border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;margin:10px 0"><b style="font-size:18px">${esc(o)}</b><div style="display:flex;gap:6px;margin-top:8px">${['찬성', '반대', '기권'].map((t, v) => `<button data-lv="ek" data-id="${i}" data-v="${v}" style="flex:1;font-size:17px;padding:12px 0;border-radius:10px;${LVV.ev[i] === v ? `background:${['#2563eb', '#dc2626', '#64748b'][v]};color:#fff;font-weight:800;border-color:transparent` : ''}">${t}</button>`).join('')}</div></div>`).join('')}`
+    ? `<p class="sub">후보마다 찬성·반대·제척 중 하나를 고르세요. 판단에서 빠져야 하면 제척.</p>${d.opts.map((o, i) => `<div style="border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;margin:10px 0"><b style="font-size:18px">${esc(o)}</b><div style="display:flex;gap:6px;margin-top:8px">${['찬성', '반대', '제척'].map((t, v) => `<button data-lv="ek" data-id="${i}" data-v="${v}" style="flex:1;font-size:17px;padding:12px 0;border-radius:10px;${LVV.ev[i] === v ? `background:${['#2563eb', '#dc2626', '#64748b'][v]};color:#fff;font-weight:800;border-color:transparent` : ''}">${t}</button>`).join('')}</div></div>`).join('')}`
     : d.type === 'multi'
     ? `<p class="sub">서로 다른 선택지를 <b>최대 ${d.pick}개</b>까지 고르세요. (${LVV.sel.length}개 고름)</p>${d.opts.map((o, i) => { const on = LVV.sel.includes(i); return `<button data-lv="mk" data-id="${i}" style="${big};${on ? 'background:var(--blue2);border:2px solid #004191;font-weight:800' : ''}">${on ? '☑ ' : '☐ '}${esc(o)}</button>`; }).join('')}`
     : d.type === 'rank'
@@ -3478,7 +3478,7 @@ document.addEventListener('click', async ev => {
   if (a === 'mk') { const i = +id, k = LVV.sel.indexOf(i); if (k >= 0) LVV.sel.splice(k, 1); else if (LVV.sel.length >= LVV.d.pick) return toast(`${LVV.d.pick}개까지 고를 수 있습니다. 하나를 먼저 해제해 주세요.`); else LVV.sel.push(i); return lvVoteRender(); }
   if (a === 'vote') {
     const d = LVV.d, body = d.type === 'each' ? { e: d.opts.map((o, i) => LVV.ev[i]) } : d.type === 'rank' ? { r: LVV.order.slice() } : d.type === 'multi' ? { m: LVV.sel.slice() } : { o: LVV.pick };
-    const what = d.type === 'each' ? d.opts.map((o, i) => `${o} ${['찬성', '반대', '기권'][LVV.ev[i]]}`).join(', ') : d.type === 'rank' ? LVV.order.map((i, k) => `${k + 1}위 ${d.opts[i]}`).join(', ') : d.type === 'multi' ? LVV.sel.map(i => d.opts[i]).join(', ') : d.opts[LVV.pick];
+    const what = d.type === 'each' ? d.opts.map((o, i) => `${o} ${['찬성', '반대', '제척'][LVV.ev[i]]}`).join(', ') : d.type === 'rank' ? LVV.order.map((i, k) => `${k + 1}위 ${d.opts[i]}`).join(', ') : d.type === 'multi' ? LVV.sel.map(i => d.opts[i]).join(', ') : d.opts[LVV.pick];
     if (!confirm(`"${what}"(으)로 투표할까요? 제출하면 바꿀 수 없습니다.`)) return;
     b.disabled = true; try { const r = await api('apiLiveVote', LVV.id, LVV.code, lvDev(), body); LVV.d.voted = true; LVV.d.count = r.count; toast('투표했습니다.'); lvVoteRender(); }
     catch (e) { toast(errMsg(e)); b.disabled = false; if (/이미|마감/.test(errMsg(e))) { try { LVV.d = await api('apiLiveGet', LVV.id, LVV.code, lvDev()); } catch (x) {} lvVoteRender(); } }
