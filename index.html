@@ -2603,7 +2603,18 @@ const RK_SEC = {
   view: nm => rkSec(['개표용 열쇠는 <b>이 PC 브라우저에만</b> 있습니다. 서버나 관리자는 가질 수 없습니다.', nm ? '<b>기명 투표</b>입니다. 개표하면 위원별 평가표(이름·손서명·제출 시각·확인값)가 보입니다. 확인값 ✓는 제출 뒤 내용이 바뀌지 않았다는 뜻입니다.' : '투표지에는 투표자 이름·메일·시각이 없어 <b>누구의 표인지 알 수 없습니다</b>.', '개표하면 시각과 개표자가 기록되며, 이 화면에서 한 일(열람·내보내기·인쇄)도 모두 기록됩니다.'], '이 브라우저의 사이트 데이터(방문 기록·쿠키)를 지우면 개표할 수 없습니다. 2대 이상 등록을 권합니다.'),
   vote: nm => nm ? rkSec(['<b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.', '<b>기명 투표</b>입니다. 제출 전에 아래 칸에 <b>성명을 직접 입력</b>하고 <b>손서명</b>한 뒤 동의하면, 메일 인증과 함께 <b>평가표 서명을 갈음</b>합니다. 입력한 성명이 <b>등록된 이름과 다르면 제출되지 않습니다</b>.', '평가와 서명은 <b>이 화면에서 잠가</b> 보내므로 주최자·관리자·서버는 볼 수 없고, 마감 뒤 <b>지정된 열람자만</b> 개표해 위원별 평가표를 봅니다.', '제출하면 제출 시각과 확인값이 든 <b>제출 확인 메일</b>이 갑니다.', '후보 순서는 <b>위원마다 무작위</b>로 보입니다. 공정성을 위한 것이며 결과 집계와는 무관합니다.'], '한 번 제출하면 바꿀 수 없습니다.') : rkSec(['<b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.', '투표지에는 이름·메일·시각이 저장되지 않으며, <b>이 화면에서 잠가</b> 보냅니다.', '주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 개표합니다.', '후보 순서는 <b>위원마다 무작위</b>로 보입니다. 공정성을 위한 것이며 결과 집계와는 무관합니다.'], '한 번 제출하면 바꿀 수 없습니다. 제출 직후 내 투표만 한 번 확인할 수 있습니다.')
 };
-const rkMeth = m => m === 'score' ? '배점 평가' : '순위 매기기';
+const rkMeth = m => m === 'score' ? '배점 평가' : m === 'yesno' ? '찬반' : '순위 매기기';
+const RK_YN = ['찬성', '반대', '기권'];
+/* 찬반 결과표(후보·안건별 찬성·반대·기권·찬성률) */
+function rkYesTable(r, nm, L) {
+  return `<div class="scroll"><table class="inv"><thead><tr><th>${esc(L)}</th><th>찬성</th><th>반대</th><th>기권</th><th>투표</th><th>찬성률</th><th></th></tr></thead><tbody>${r.rows.map(x => `<tr><td><b>${esc(rkCand(nm, x.idx))}</b></td><td style="color:#1d4ed8;font-weight:700">${x.yes}</td><td style="color:#c62828;font-weight:700">${x.no}</td><td>${x.abs}</td><td>${x.votes}</td><td>${x.rate == null ? '—' : x.rate + '%'}</td><td>${x.pass ? '<span class="tag ok">과반 찬성</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function rkTallyYes(ballots, n) {
+  const rows = [...Array(n).keys()].map(i => ({ idx: i, rank: i + 1, tie: false, yes: 0, no: 0, abs: 0, votes: 0 }));
+  ballots.forEach(b => (b.e || []).forEach((v, i) => { const x = rows[i]; if (!x || v === null || v === undefined) return; x.votes++; if (v === 0) x.yes++; else if (v === 1) x.no++; else x.abs++; }));
+  rows.forEach(x => { x.rate = x.votes ? Math.round(x.yes / x.votes * 1000) / 10 : null; x.pass = x.votes > 0 && x.yes * 2 > x.votes; });
+  return { method: 'yesno', n, ballots: ballots.length, rows, notes: [], rule: '후보(안건)마다 찬성·반대·기권을 셈. 찬성률 = 찬성 ÷ 그 항목에 투표한 수. 찬성이 과반이면 과반 찬성 표시(가결 기준은 규정에 따름)' };
+}
 
 /* 집계(서버 rankTally_·scoreTally_와 같은 규칙) */
 function rkTallyRank(ballots, n) {
@@ -2637,6 +2648,7 @@ function rkOrder(c, cmp, first, row, extra) {
 /* 복호한 투표지 검사(형식이 틀린 표는 무효로 셈) */
 function rkValid(b, n, method, crit) {
   if (!b || typeof b !== 'object') return false;
+  if (method === 'yesno') return Array.isArray(b.e) && b.e.length === n && b.e.some(v => v !== null) && b.e.every(v => v === null || v === 0 || v === 1 || v === 2);
   if (method === 'score') return Array.isArray(b.s) && b.s.length === n && b.s.some(r => r) && b.s.every(r => r === null || (Array.isArray(r) && r.length === crit.c.length && r.every((v, k) => typeof v === 'number' && v >= 0 && v <= crit.c[k].max)));
   return Array.isArray(b.r) && b.r.length >= 1 && b.r.every((i, k) => Number.isInteger(i) && i >= 0 && i < n && b.r.indexOf(i) === k);
 }
@@ -2667,6 +2679,7 @@ function rgNew() {
     <label>방식<span class="req">*</span></label>
     <label class="ap-opt"><input type="radio" name="rg-meth" value="rank" checked> <b>순위 매기기</b> <span class="hint">모든 선택지에 1위부터 순위 → 평균 순위로 결정</span></label>
     <label class="ap-opt"><input type="radio" name="rg-meth" value="score"> <b>항목별 배점 평가</b> <span class="hint">항목별 배점(합계 100점) 안에서 점수 → 평균 총점으로 순위</span></label>
+    <label class="ap-opt"><input type="radio" name="rg-meth" value="yesno"> <b>찬반</b> <span class="hint">안건(선택지)마다 찬성·반대·기권 → 찬성 수·찬성률. 1건부터 가능</span></label>
     <label>기명 여부<span class="req">*</span></label>
     <label class="ap-opt"><input type="radio" name="rg-named" value="" checked> <b>무기명</b> <span class="hint">누가 무엇을 골랐는지 저장하지 않음. 결과는 합계만</span></label>
     <label class="ap-opt"><input type="radio" name="rg-named" value="1"> <b>기명</b> <span class="hint">결과 화면에 참여자별 선택이 함께 보임(서명·인증 없음)</span></label>
@@ -2682,6 +2695,9 @@ document.addEventListener('input', e => { if (e.target && ['rg-t', 'rg-ds', 'rg-
 document.addEventListener('change', e => { if (e.target && e.target.name === 'rg-named') rgPrev(); if (e.target && e.target.name === 'rg-meth') { const b = $('#rg-critbox'); if (b) b.hidden = e.target.value !== 'score'; rgPrev(); } if (e.target && e.target.id === 'rg-dl') rgPrev(); });
 function rgResHtml(d) {
   const r = d.res, nm = d.cands, sc = d.method === 'score'; if (!r) return '';
+  if (r.method === 'yesno') return `<section class="card" id="rg-res"><div class="row"><h2 style="margin:0">결과 (찬반)</h2><span class="sp"></span><button class="ghost" data-rk="gprint">인쇄</button></div>
+    <p class="sub">투표 ${r.ballots}명 / 초대 ${r.voters}명 · ${esc(r.at)} 집계</p>${rkYesTable(r, nm, '안건(선택지)')}<p class="sub">집계 기준: ${esc(r.rule || '')}</p>
+    ${r.named && r.named.length ? `<h3 style="margin:16px 0 6px">참여자별 선택 (기명)</h3><div class="scroll"><table class="inv"><thead><tr><th>이름</th>${nm.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.named.map(x => `<tr><td><b>${esc(x.name)}</b></td>${nm.map((c, i) => `<td>${x.b && x.b[i] != null ? RK_YN[x.b[i]] : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}</section>`;
   const C = r.crit || [], tie = r.rows.some(x => x.tie);
   const th = sc ? `<th>순위</th><th>선택지</th><th>평균 총점</th>${C.map(x => `<th>${esc(x.n)}<br><span class="sub">${x.max}점</span></th>`).join('')}<th>받은 표</th>` : '<th>순위</th><th>선택지</th><th>평균 순위</th><th>1순위 득표</th><th>받은 표</th>';
   const td = x => sc ? `<td>${x.avg ?? '—'}</td>${(x.crit || []).map(v => `<td>${v ?? '—'}</td>`).join('')}<td>${x.votes}</td>` : `<td>${x.avg ?? '—'}</td><td>${x.first}</td><td>${x.votes}</td>`;
@@ -2712,8 +2728,8 @@ function rkReadCrit() {
 /* 받는 사람이 볼 초대 메일 미리보기(서버 rkMailBody_와 같은 내용) */
 function rkMailPrev(o) {
   const ph = (x, w) => x ? esc(x) : `<span class="ph">(${w})</span>`, hr = o.kind !== 'general', sc = o.method === 'score', L = rkLab(o.kind);
-  const sec = hr ? `<div style="margin:10px 0;background:#ecfdf5;border:2px solid #059669;border-radius:12px;padding:12px 14px"><b style="color:#065f46">🔒 이 투표의 보안 장치</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.7;color:#064e3b"><li><b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.</li>${o.named ? '<li><b>기명 투표</b>입니다. 제출 때 화면에 <b>서명</b>하며, 이것으로 평가표 서명을 갈음합니다. 투표지는 투표 화면에서 <b>잠가서</b> 보냅니다.</li>' : '<li>투표지에는 이름·메일·시각이 저장되지 않으며, 투표 화면에서 <b>잠가서</b> 보냅니다.</li>'}<li>${o.named ? '위원별 평가표는 마감 뒤 <b>지정된 열람자만</b> 등록된 PC에서 봅니다. 주최자·관리자는 볼 수 없습니다.' : '주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 등록된 PC에서 개표합니다.'}</li><li>진행 순서: 아래 버튼 → 메일로 받은 6자리 코드 입력 → ${sc ? '항목별 점수 입력' : '순위 매기기'}${o.named ? ' → 서명' : ''} → 제출(1회)</li></ul><div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:#fff7ed;border:1px solid #f97316;color:#9a3412;font-weight:700">⚠ 한 번 제출하면 바꿀 수 없습니다. 이 링크는 본인 전용이니 전달하지 마십시오.</div></div>`
-    : `<ul class="sub" style="margin:10px 0 0;padding-left:18px;line-height:1.7">${o.simple ? '<li>버튼을 누르면 <b>바로 투표</b>할 수 있습니다(로그인·인증 없음).</li>' : '<li>링크를 열면 이 메일 주소로 <b>6자리 인증 코드</b>가 갑니다.</li>'}${o.named ? (o.simple ? '<li><b>기명 투표</b>입니다. 주최자가 누가 어떻게 투표했는지 볼 수 있습니다.</li>' : '<li><b>기명 투표</b>입니다. 제출 때 화면에 서명하며, 지정된 열람자가 개인별 평가를 봅니다.</li>') : '<li><b>무기명</b>입니다. 주최자·관리자도 개인별 투표를 볼 수 없습니다.</li>'}<li>${sc ? `각 ${L.cand}을(를) 평가 항목별 배점(합계 100점) 안에서 점수로 평가합니다.` : `모든 ${L.cand}에 1위부터 순위를 매깁니다.`}</li><li>한 번 제출하면 <b>바꿀 수 없습니다</b>.</li></ul>`;
+  const sec = hr ? `<div style="margin:10px 0;background:#ecfdf5;border:2px solid #059669;border-radius:12px;padding:12px 14px"><b style="color:#065f46">🔒 이 투표의 보안 장치</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.7;color:#064e3b"><li><b>본인 메일 인증 코드</b>를 넣어야 투표할 수 있습니다.</li>${o.named ? '<li><b>기명 투표</b>입니다. 제출 때 화면에 <b>서명</b>하며, 이것으로 평가표 서명을 갈음합니다. 투표지는 투표 화면에서 <b>잠가서</b> 보냅니다.</li>' : '<li>투표지에는 이름·메일·시각이 저장되지 않으며, 투표 화면에서 <b>잠가서</b> 보냅니다.</li>'}<li>${o.named ? '위원별 평가표는 마감 뒤 <b>지정된 열람자만</b> 등록된 PC에서 봅니다. 주최자·관리자는 볼 수 없습니다.' : '주최자·관리자도 개인별 투표를 볼 수 없고, 결과는 마감 뒤 <b>지정된 열람자만</b> 등록된 PC에서 개표합니다.'}</li><li>진행 순서: 아래 버튼 → 메일로 받은 6자리 코드 입력 → ${sc ? '항목별 점수 입력' : o.method === 'yesno' ? '후보별 찬성·반대·기권' : '순위 매기기'}${o.named ? ' → 서명' : ''} → 제출(1회)</li></ul><div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:#fff7ed;border:1px solid #f97316;color:#9a3412;font-weight:700">⚠ 한 번 제출하면 바꿀 수 없습니다. 이 링크는 본인 전용이니 전달하지 마십시오.</div></div>`
+    : `<ul class="sub" style="margin:10px 0 0;padding-left:18px;line-height:1.7">${o.simple ? '<li>버튼을 누르면 <b>바로 투표</b>할 수 있습니다(로그인·인증 없음).</li>' : '<li>링크를 열면 이 메일 주소로 <b>6자리 인증 코드</b>가 갑니다.</li>'}${o.named ? (o.simple ? '<li><b>기명 투표</b>입니다. 주최자가 누가 어떻게 투표했는지 볼 수 있습니다.</li>' : '<li><b>기명 투표</b>입니다. 제출 때 화면에 서명하며, 지정된 열람자가 개인별 평가를 봅니다.</li>') : '<li><b>무기명</b>입니다. 주최자·관리자도 개인별 투표를 볼 수 없습니다.</li>'}<li>${sc ? `각 ${L.cand}을(를) 평가 항목별 배점(합계 100점) 안에서 점수로 평가합니다.` : o.method === 'yesno' ? `${L.cand}마다 찬성·반대·기권 중 하나를 고릅니다.` : `모든 ${L.cand}에 1위부터 순위를 매깁니다.`}</li><li>한 번 제출하면 <b>바꿀 수 없습니다</b>.</li></ul>`;
   return `<div class="mh">${L.voter}에게 가는 메일 미리보기 · 제목줄: <b>[${esc(APPNAME)}] ${L.vote} 요청: ${ph(o.title, '제목')}</b></div><div class="mb">
     <h4>${ph(o.title, '제목')}</h4><p>○○○님, ${L.vote}에 참여해 주시기 바랍니다.${o.purpose ? '<br>' + esc(o.purpose) : ''}</p>
     ${o.desc ? `<p style="white-space:pre-wrap;color:var(--mute)">${esc(o.desc)}</p>` : ''}
@@ -2740,6 +2756,7 @@ function rkNew() {
     <label>평가 방식<span class="req">*</span></label>
     <label class="ap-opt"><input type="radio" name="rk-meth" value="rank" checked> <b>순위 매기기</b> <span class="hint">모든 후보에 1위부터 순위 → 평균 순위로 결정</span></label>
     <label class="ap-opt"><input type="radio" name="rk-meth" value="score"> <b>항목별 배점 평가</b> <span class="hint">평가 항목별 배점(합계 100점) 안에서 후보마다 점수 → 평균 총점으로 순위</span></label>
+    <label class="ap-opt"><input type="radio" name="rk-meth" value="yesno"> <b>찬반</b> <span class="hint">후보(안건)마다 찬성·반대·기권 → 후보별 찬성 수·찬성률. 1명(1건)부터 가능</span></label>
     <label>기명 여부<span class="req">*</span></label>
     <label class="ap-opt"><input type="radio" name="rk-named" value="" checked> <b>무기명</b> <span class="hint">누가 어떤 표를 냈는지 저장하지 않음. 결과는 합계만</span></label>
     <label class="ap-opt"><input type="radio" name="rk-named" value="1"> <b>기명 (서명 갈음)</b> <span class="hint">위원이 메일 인증 뒤 화면에 손서명하고 동의 → 평가표 서명을 갈음. 열람자는 위원별 평가표(이름·서명·제출 시각·확인값)를 보고 인쇄·Excel로 보관. 위원에게 제출 확인 메일</span></label>
@@ -2755,7 +2772,7 @@ function rkNew() {
     <div class="row" style="margin-top:16px"><span class="sp"></span><button data-act="list">취소</button><button class="pri" data-rk="create">만들기(메일은 아직 안 나감)</button></div></section>`;
   rkCritSum(); rkPrevNew();
 }
-function rkReadCands(v) { const a = String(v || '').split('\n').map(x => x.trim()).filter(Boolean); if (a.length < 2) throw new Error('2개(명) 이상 넣어 주세요.'); if (a.length > 40) throw new Error('40개(명)까지입니다.'); if (new Set(a).size !== a.length) throw new Error('같은 항목이 두 번 있습니다.'); return a; }
+function rkReadCands(v, min = 2) { const a = String(v || '').split('\n').map(x => x.trim()).filter(Boolean); if (a.length < min) throw new Error(min > 1 ? '2개(명) 이상 넣어 주세요.' : '1개(명) 이상 넣어 주세요.'); if (a.length > 40) throw new Error('40개(명)까지입니다.'); if (new Set(a).size !== a.length) throw new Error('같은 항목이 두 번 있습니다.'); return a; }
 function rkKindSel() {
   const g = (document.querySelector('input[name=rk-kind]:checked') || {}).value === 'general', sc = (document.querySelector('input[name=rk-meth]:checked') || {}).value === 'score';
   $('#rk-critbox').hidden = !sc; $('#rk-cl').textContent = g ? '선택지' : '후보 명단';
@@ -2926,6 +2943,12 @@ function rkVoteRender0() {
         ${C.map((x, k) => `<div class="row" style="margin-top:6px;flex-wrap:nowrap"><span style="flex:1">${esc(x.n)} <span class="sub">(${x.max}점)</span></span><input class="rv-s" data-i="${i}" data-k="${k}" type="number" inputmode="decimal" min="0" max="${x.max}" step="0.5" value="${esc((RV.score[i] || [])[k] ?? '')}" style="width:90px" aria-label="${esc(rkCand(a.cands, i) + ' ' + x.n)}"></div>`).join('')}</div>`).join('')}</div>
       ${rkSigBox()}<div class="row" style="margin-top:16px"><span class="sp"></span><button class="pri" data-rk="vsubmit" id="rv-go"${full ? '' : ' disabled'}>제출</button></div></section>`;
   }
+  if (d.method === 'yesno') {
+    RV.e = RV.e || {}; const done = all.every(i => RV.e[i] !== undefined);
+    return app.innerHTML = info + vf + `<section class="card"><h2>찬반 투표</h2><p class="sub" style="margin-top:-4px">${unit}마다 찬성·반대·기권 중 하나를 눌러 주십시오.${all.length > 1 ? ` (${unit} 순서는 사람마다 무작위)` : ''}</p>
+      <div style="display:grid;gap:10px;margin-top:10px">${all.map(i => `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px"><b style="display:block;margin-bottom:8px">${esc(rkCand(a.cands, i))}</b><div class="row" style="flex-wrap:nowrap;gap:6px">${RK_YN.map((t, v) => `<button data-rk="yn" data-id="${i}" data-v="${v}" style="flex:1;${RV.e[i] === v ? `background:${['#1d4ed8', '#c62828', '#475569'][v]};color:#fff;border-color:transparent` : ''}" aria-pressed="${RV.e[i] === v}">${t}</button>`).join('')}</div></div>`).join('')}</div>
+      ${rkSigBox()}<div class="row" style="margin-top:16px"><span class="sp"></span><button class="pri" data-rk="vsubmit"${done ? '' : ' disabled'}>제출</button></div></section>`;
+  }
   const pool = all.filter(i => !RV.order.includes(i));
   app.innerHTML = info + vf + `<section class="card"><h2>순위 매기기</h2><p class="sub" style="margin-top:-4px">${pool.length ? `1위로 생각하는 ${unit}부터 차례로 눌러 주십시오. (${RV.order.length + 1}위를 고를 차례)` : '모두 순위를 매겼습니다. ↑↓로 바꾸거나 제출해 주십시오.'}${pool.length ? ` <span class="sub">(${unit} 순서는 위원마다 무작위)</span>` : ''}</p>
     ${pool.length ? `<div class="row" style="margin:10px 0 14px">${pool.map(i => `<button data-rk="pick" data-id="${i}" style="background:var(--blue2);border-color:transparent">${esc(rkCand(a.cands, i))}</button>`).join('')}</div>` : ''}
@@ -2945,6 +2968,11 @@ function rkVoteSheet() {
     for (const i of all) for (let k = 0; k < C.length; k++) { const v = s[i][k]; if (!(v >= 0 && v <= C[k].max) || Math.round(v * 2) !== v * 2) throw new Error(`${rkCand(a.cands, i)} · ${C[k].n}: 0~${C[k].max}점(0.5 단위)으로 넣어 주세요.`); }
     const html = `<table class="inv"><thead><tr><th></th>${C.map(x => `<th>${esc(x.n)}</th>`).join('')}<th>총점</th></tr></thead><tbody>${all.map(i => `<tr><td>${esc(rkCand(a.cands, i))}</td>${s[i].map(v => `<td>${v}</td>`).join('')}<td><b>${s[i].reduce((t, v) => t + v, 0)}</b></td></tr>`).join('')}</tbody></table>`;
     return { body: { s }, html };
+  }
+  if (d.method === 'yesno') {
+    const e = [...Array(d.n).keys()].map(i => all.includes(i) ? (RV.e || {})[i] : null);
+    if (all.some(i => e[i] === undefined)) throw new Error('모든 항목에 찬성·반대·기권 중 하나를 골라 주십시오.');
+    return { body: { e }, html: `<table class="inv"><tbody>${all.map(i => `<tr><td>${esc(rkCand(a.cands, i))}</td><td><b style="color:${['#1d4ed8', '#c62828', '#475569'][e[i]]}">${RK_YN[e[i]]}</b></td></tr>`).join('')}</tbody></table>` };
   }
   return { body: { r: RV.order.slice() }, html: `<ol>${RV.order.map(i => `<li>${esc(rkCand(a.cands, i))}</li>`).join('')}</ol>` };
 }
@@ -2992,10 +3020,10 @@ async function rkTallyHere(first) {
   for (const env of o.ballots) {
     const b = await RKC.open(env, me); if (!b) { lock++; continue; }
     const good = rkValid(b, o.n, o.method, crit); if (good) ok.push(b); else bad++;
-    if (o.named && env.w) per.push({ name: env.w.name, dept: String(b.dept || '').slice(0, 80), pos: String(b.pos || '').slice(0, 40), typed: String(b.name || '').slice(0, 40), email: env.w.email, at: env.w.at, h: String(env.w.h || '').slice(0, 16), ok: env.w.ok === true && (!env.w.name || rkN(b.name) === rkN(env.w.name)) && good, sig: typeof b.sig === 'string' ? b.sig : '', b: good ? (b.s || b.r) : null });
+    if (o.named && env.w) per.push({ name: env.w.name, dept: String(b.dept || '').slice(0, 80), pos: String(b.pos || '').slice(0, 40), typed: String(b.name || '').slice(0, 40), email: env.w.email, at: env.w.at, h: String(env.w.h || '').slice(0, 16), ok: env.w.ok === true && (!env.w.name || rkN(b.name) === rkN(env.w.name)) && good, sig: typeof b.sig === 'string' ? b.sig : '', b: good ? (b.s || b.r || b.e) : null });
   }
   if (lock && !ok.length && o.ballots.length) throw new Error('이 PC의 열쇠로는 투표지를 열 수 없습니다. 등록한 PC의 같은 브라우저인지 확인해 주십시오.');
-  const res = o.method === 'score' ? rkTallyScore(ok, o.n, crit) : rkTallyRank(ok, o.n);
+  const res = o.method === 'score' ? rkTallyScore(ok, o.n, crit) : o.method === 'yesno' ? rkTallyYes(ok, o.n) : rkTallyRank(ok, o.n);
   Object.assign(res, { voters: o.voters, at: o.at, by: o.by, invalid: bad + lock });
   if (o.named) res.named = per.sort((x, y) => (x.name || x.email) < (y.name || y.email) ? -1 : 1);
   RW.res = res; RW.names = o.cands;
@@ -3018,6 +3046,8 @@ function rkViewRender() {
     ${d.status === 'opened' && !r ? `<p style="color:#b45309">${d.keyed ? '이 브라우저에서는 결과를 열 수 없습니다. 등록한 PC의 같은 브라우저에서 열어 주십시오.' : '결과를 불러오지 못했습니다.'}</p>` : ''}</section>`;
   let res = '';
   if (r) {
+    if (r.method === 'yesno') res = `<section class="card" id="rw-res"><div class="row"><h2 style="margin:0">개표 결과 (찬반)</h2><span class="sp"></span><button data-rk="wxlsx">Excel 내려받기</button><button class="ghost" data-rk="wprint">인쇄</button></div><p class="sub">투표 ${r.ballots}명 / 초대 ${r.voters}명 · 개표 ${esc(r.at)} · ${esc(r.by)}${r.invalid ? ` · <b style="color:#c62828">무효 ${r.invalid}표</b>` : ''}</p>${rkYesTable(r, nm, rkLab(d.kind).cand)}<p class="sub">집계 기준: ${esc(r.rule)}</p>${d.excl.length ? `<p class="sub">제척: ${esc(d.excl.map(e => `${e.name} → ${e.idx.map(i => rkCand(nm, i)).join(', ')}`).join(' / '))}</p>` : ''}</section>`;
+    else {
     const tie = r.rows.some(x => x.tie), C = r.crit || [];
     const th = sc ? `<th>순위</th><th>${rkLab(d.kind).cand}</th><th>평균 총점</th>${C.map(x => `<th>${esc(x.n)}<br><span class="sub">${x.max}점</span></th>`).join('')}<th>최고/최저</th><th>받은 표</th>`
       : `<th>순위</th><th>${rkLab(d.kind).cand}</th><th>평균 순위</th><th>보르다 점수</th><th>1순위 득표</th><th>받은 표</th>`;
@@ -3030,6 +3060,7 @@ function rkViewRender() {
       ${r.notes.length ? `<p class="sub">동점 처리: ${esc(r.notes.map(t => `${rkCand(nm, t.a)}·${rkCand(nm, t.b)} ${sc ? '평균 총점' : '평균 순위'} 같음 → ${t.by}로 결정`).join(' / '))}</p>` : ''}
       ${tie ? '<p style="color:#c62828"><b>동점 후보가 있습니다.</b> 규정에 따라 위원장 결정 또는 재투표로 정해 주십시오.</p>' : ''}
       ${d.excl.length ? `<p class="sub">제척: ${esc(d.excl.map(e => `${e.name} → ${e.idx.map(i => rkCand(nm, i)).join(', ')}`).join(' / '))}</p>` : ''}</section>`;
+    }
   }
   const log = `<section class="card"><h2>열람·처리 기록</h2><div class="scroll"><table class="inv"><tbody>${d.log.slice().reverse().map(l => `<tr><td class="sub">${esc(l.at)}</td><td>${esc(l.action)}</td><td>${esc(l.who)}</td><td class="sub">${esc(l.detail)}</td></tr>`).join('')}</tbody></table></div><p class="sub">열람자: ${esc(d.viewers.join(', '))}</p></section>`;
   $('#app').innerHTML = (d.keyed ? RK_SEC.view(d.named) : '') + head1 + reg + legacyPw + res + rkNamedHtml(r, nm, sc, d) + log;
@@ -3064,7 +3095,8 @@ function rkXlsx(rows) {
 function rkSheetsDoc() {
   const d = RW.d, r = RW.res, nm = RW.names, sc = d.method === 'score', C = r.crit || [], now = new Date(), pad = n => String(n).padStart(2, '0');
   const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`, L = rkLab(d.kind);
-  const tbl = x => !x.b ? '<p style="color:#c62828">형식 오류 투표지(무효)</p>' : sc
+  const tbl = x => !x.b ? '<p style="color:#c62828">형식 오류 투표지(무효)</p>' : d.method === 'yesno'
+    ? `<table><thead><tr><th>${L.cand}</th><th style="width:120px">의견</th></tr></thead><tbody>${x.b.map((v, i) => `<tr><td class="l">${esc(rkCand(nm, i))}</td><td>${v == null ? '<span class="mute">제척(투표 제외)</span>' : `<b>${RK_YN[v]}</b>`}</td></tr>`).join('')}</tbody></table>` : sc
     ? `<table><thead><tr><th>${L.cand}</th>${C.map(c => `<th>${esc(c.n)}<br><small>${c.max}점</small></th>`).join('')}<th>총점</th></tr></thead><tbody>${x.b.map((row, i) => row ? `<tr><td class="l">${esc(rkCand(nm, i))}</td>${row.map(v => `<td>${v}</td>`).join('')}<td><b>${row.reduce((t, v) => t + v, 0)}</b></td></tr>` : `<tr><td class="l">${esc(rkCand(nm, i))}</td><td colspan="${C.length + 1}" class="mute">제척(평가 제외)</td></tr>`).join('')}</tbody></table>`
     : `<table><thead><tr><th style="width:80px">순위</th><th>${L.cand}</th></tr></thead><tbody>${x.b.map((i, k) => `<tr><td>${k + 1}</td><td class="l">${esc(rkCand(nm, i))}</td></tr>`).join('')}</tbody></table>`;
   const page = (x, k) => `<section class="pg"><div class="hd"><span>대외비 · ${d.kind === 'general' ? '내부 투표 자료' : '인사 심의 자료'}</span><span>${k + 1} / ${r.named.length}</span></div>
@@ -3095,7 +3127,8 @@ function rkPrintSheets() {
 function rkNamedHtml(r, nm, sc, d) {
   if (!r || !r.named) return '';
   const C = r.crit || [], bad = '<span class="tag" style="background:#fde4e4;color:#c62828">⚠ 불일치</span>';
-  const body = x => !x.b ? '<p style="color:#c62828">형식 오류 투표지(무효)</p>' : sc
+  const body = x => !x.b ? '<p style="color:#c62828">형식 오류 투표지(무효)</p>' : d.method === 'yesno'
+    ? `<table class="inv" style="margin-top:6px"><tbody>${x.b.map((v, i) => v == null ? '' : `<tr><td>${esc(rkCand(nm, i))}</td><td><b style="color:${['#1d4ed8', '#c62828', '#475569'][v]}">${RK_YN[v]}</b></td></tr>`).join('')}</tbody></table>` : sc
     ? `<table class="inv" style="margin-top:6px"><thead><tr><th>${rkLab(d.kind).cand}</th>${C.map(c => `<th>${esc(c.n)}<br><span class="sub">${c.max}점</span></th>`).join('')}<th>총점</th></tr></thead><tbody>${x.b.map((row, i) => row ? `<tr><td>${esc(rkCand(nm, i))}</td>${row.map(v => `<td>${v}</td>`).join('')}<td><b>${row.reduce((t, v) => t + v, 0)}</b></td></tr>` : '').join('')}</tbody></table>`
     : `<ol style="margin:6px 0 0;padding-left:22px">${x.b.map(i => `<li>${esc(rkCand(nm, i))}</li>`).join('')}</ol>`;
   return `<section class="card" id="rw-named"><div class="row"><h2 style="margin:0">위원별 평가표 (기명)</h2><span class="sp"></span><button class="pri" data-rk="wpdf">위원별 PDF 저장 (1인 1장)</button></div><p class="sub" style="margin-top:-4px">본인 메일 인증과 화면 손서명으로 평가표 서명을 갈음한 기록입니다. 확인값 ✓ 일치 = 제출 뒤 내용이 바뀌지 않음. 인쇄해 결재 서류에 붙일 수 있습니다.</p>
@@ -3105,6 +3138,8 @@ function rkNamedHtml(r, nm, sc, d) {
 }
 function rkXlsxRows() {
   const d = RW.d, r = RW.res, nm = RW.names, sc = r.method === 'score', C = r.crit || [];
+  if (r.method === 'yesno') return [[d.title], [rkMeth(d.method), '투표 ' + r.ballots + '명 / 초대 ' + r.voters + '명', '개표 ' + r.at, r.by], [], [rkLab(d.kind).cand, '찬성', '반대', '기권', '투표', '찬성률(%)', '과반 찬성']]
+    .concat(r.rows.map(x => [rkCand(nm, x.idx), x.yes, x.no, x.abs, x.votes, x.rate ?? '', x.pass ? 'O' : '']), [[], ['집계 기준: ' + r.rule]], r.invalid ? [['무효 ' + r.invalid + '표']] : [], r.named ? rkXlsxNamed(r, nm, sc, C, d) : [['개인별 투표지는 무기명으로 저장되어 포함되지 않음']]);
   const hdr = sc ? ['순위', rkLab(d.kind).cand, '평균 총점', ...C.map(x => `${x.n}(${x.max})`), '전체 평균', '최고', '최저', '받은 표', '비고'] : ['순위', rkLab(d.kind).cand, '평균 순위', '보르다 점수', '보르다 평균', '1순위 득표', '받은 표', '비고'];
   const row = x => sc ? [x.rank, rkCand(nm, x.idx), x.avg ?? '', ...x.crit.map(v => v ?? ''), x.raw ?? '', x.max ?? '', x.min ?? '', x.votes, [x.tie ? '동점' : '', x.trimmed ? '최고·최저 제외' : ''].filter(Boolean).join(', ')]
     : [x.rank, rkCand(nm, x.idx), x.avg ?? '', x.borda, x.bordaAvg ?? '', x.first, x.votes, x.tie ? '동점' : ''];
@@ -3116,7 +3151,8 @@ function rkXlsxNamed(r, nm, sc, C, d) {
   for (const x of r.named) {
     const h = [x.typed || x.name, x.dept || '', x.pos || '', x.email, x.at, x.h, x.ok ? '일치' : '불일치'];
     if (!x.b) { out.push(h.concat(['무효'])); continue; }
-    if (sc) x.b.forEach((row, i) => { if (row) out.push(h.concat([rkCand(nm, i)], row, [row.reduce((t, v) => t + v, 0)])); });
+    if (d.method === 'yesno') x.b.forEach((v, i) => { if (v != null) out.push(h.concat(['', rkCand(nm, i), RK_YN[v]])); });
+    else if (sc) x.b.forEach((row, i) => { if (row) out.push(h.concat([rkCand(nm, i)], row, [row.reduce((t, v) => t + v, 0)])); });
     else x.b.forEach((i, k) => out.push(h.concat([k + 1, rkCand(nm, i)])));
   }
   return out;
@@ -3144,6 +3180,7 @@ document.addEventListener('click', async ev => {
   if (a === 'vfget') { try { await run(async () => rkFileSave(await api('apiRankVoteFile', RV.tok, RV.a.sess, id), RV.a.fkey)); } catch (e) {} return; }
   if (a === 'fget') { try { await run(async () => rkFileSave(await api('apiRankFileGet', BOOT.key, RK.d.id, id), RK.d.fkey)); } catch (e) {} return; }
   if (a === 'fdel') { try { const r = await run(() => api('apiRankFileDel', BOOT.key, RK.d.id, id), '뺐습니다.'); RK.d.files = r.files; const c = $('#rk-files'); if (c) c.outerHTML = rkFilesCard(RK.d); } catch (e) {} return; }
+  if (a === 'yn') { (RV.e = RV.e || {})[+id] = +b.dataset.v; const y = scrollY; rkVoteRender(); scrollTo(0, y); return; }
   if (a === 'pick') { RV.order.push(+id); return rkVoteRender(); }
   if (a === 'unpick') { RV.order.splice(+id, 1); return rkVoteRender(); }
   if (a === 'up' || a === 'down') { const k = +id, j = a === 'up' ? k - 1 : k + 1; [RV.order[k], RV.order[j]] = [RV.order[j], RV.order[k]]; return rkVoteRender(); }
@@ -3155,7 +3192,7 @@ document.addEventListener('click', async ev => {
     return modal(`<h2>최종 확인</h2>${RV.sheet.html}${RV.d.named ? `<p class="sub" style="margin:8px 0 2px">${esc([RV.who.dept, RV.who.pos, RV.who.name].filter(Boolean).join(' '))} · 서명일 ${rkKoDate()}</p>${rkSigSvg(rkSigEnc(), 260)}` : ''}<p><b>제출하면 바꿀 수 없습니다.</b></p><div class="row"><span class="sp"></span><button data-act="close">돌아가기</button><button class="pri" data-rk="vsend">제출</button></div>`); }
   if (a === 'vsend') {
     try {
-      const sh = RV.sheet, d = RV.d, raw = d.method === 'score' ? sh.body.s : sh.body.r; let body;
+      const sh = RV.sheet, d = RV.d, raw = d.method === 'score' ? sh.body.s : d.method === 'yesno' ? sh.body.e : sh.body.r; let body;
       if (d.named) { const sig = rkSigEnc(), w = { name: RV.who.name.trim(), dept: RV.who.dept.trim(), pos: RV.who.pos.trim() }; body = d.keyed ? Object.assign(await RKC.seal(Object.assign({}, sh.body, w, { sig }), RV.a.keys), { agree: true }) : { b: raw, sig, agree: true, who: w }; }
       else body = d.keyed ? await RKC.seal(sh.body, RV.a.keys) : raw;
       const rc = await run(() => api('apiRankVoteSubmit', RV.tok, RV.a.sess, body)); closeModal();
@@ -3189,8 +3226,8 @@ document.addEventListener('click', async ev => {
   if (a === 'gcreate') {
     try {
       const t = $('#rg-t').value.trim(), dl = $('#rg-dl').value; if (!t) throw new Error('제목을 넣어 주세요.'); if (!dl) throw new Error('투표 마감일을 정해 주세요.');
-      const method = (document.querySelector('input[name=rg-meth]:checked') || {}).value === 'score' ? 'score' : 'rank', cr = method === 'score' ? rkReadCrit() : {};
-      const c = rkReadCands($('#rg-c').value); if (!$('#rg-v').value.trim()) throw new Error('참여자를 넣어 주세요.');
+      const mv = (document.querySelector('input[name=rg-meth]:checked') || {}).value, method = mv === 'score' || mv === 'yesno' ? mv : 'rank', cr = method === 'score' ? rkReadCrit() : {};
+      const c = rkReadCands($('#rg-c').value, method === 'yesno' ? 1 : 2); if (!$('#rg-v').value.trim()) throw new Error('참여자를 넣어 주세요.');
       b.disabled = true;
       const nid = await api('apiRankCreate', BOOT.key, { simple: true, kind: 'general', named: (document.querySelector('input[name=rg-named]:checked') || {}).value === '1', method, crit: cr.crit, trim: cr.trim, title: t, desc: $('#rg-ds').value, deadline: dl, voters: $('#rg-v').value, cands: c });
       RK.list = null; toast('만들었습니다. 미리보기 메일로 확인한 뒤 초대 메일을 보내십시오.'); return rkOpen(nid);
@@ -3202,9 +3239,9 @@ document.addEventListener('click', async ev => {
   if (a === 'create') {
     try {
       const t = $('#rk-t').value.trim(), dl = $('#rk-dl').value; if (!t) throw new Error('제목을 넣어 주세요.'); if (!dl) throw new Error('투표 마감일을 정해 주세요.');
-      const kind = (document.querySelector('input[name=rk-kind]:checked') || {}).value === 'general' ? 'general' : 'hr', method = (document.querySelector('input[name=rk-meth]:checked') || {}).value === 'score' ? 'score' : 'rank';
+      const kind = (document.querySelector('input[name=rk-kind]:checked') || {}).value === 'general' ? 'general' : 'hr', mv = (document.querySelector('input[name=rk-meth]:checked') || {}).value, method = mv === 'score' || mv === 'yesno' ? mv : 'rank';
       const cr = method === 'score' ? rkReadCrit() : {};
-      const c = rkReadCands($('#rk-c').value); if (!$('#rk-v').value.trim()) throw new Error(kind === 'general' ? '참여자를 넣어 주세요.' : '투표 위원을 넣어 주세요.');
+      const c = rkReadCands($('#rk-c').value, method === 'yesno' ? 1 : 2); if (!$('#rk-v').value.trim()) throw new Error(kind === 'general' ? '참여자를 넣어 주세요.' : '투표 위원을 넣어 주세요.');
       b.disabled = true;
       const named = (document.querySelector('input[name=rk-named]:checked') || {}).value === '1';
       const nid = await api('apiRankCreate', BOOT.key, { kind, method, named, crit: cr.crit, trim: cr.trim, title: t, purpose: $('#rk-p').value, desc: $('#rk-ds').value, deadline: dl, voters: $('#rk-v').value, viewers: $('#rk-w').value, cands: c });
@@ -3212,7 +3249,7 @@ document.addEventListener('click', async ev => {
     } catch (e) { b.disabled = false; return toast(errMsg(e)); }
   }
   const pid = RK.d && RK.d.id; if (!pid) return;
-  if (a === 'setc' || a === 'setc2') { try { const c = rkReadCands($('#rk-c').value); RK.d = await run(() => api('apiRankUpdate', BOOT.key, pid, { cands: c }), '명단을 저장했습니다.'); closeModal(); rkRender(); } catch (e) { toast(errMsg(e)); } return; }
+  if (a === 'setc' || a === 'setc2') { try { const c = rkReadCands($('#rk-c').value, RK.d.method === 'yesno' ? 1 : 2); RK.d = await run(() => api('apiRankUpdate', BOOT.key, pid, { cands: c }), '명단을 저장했습니다.'); closeModal(); rkRender(); } catch (e) { toast(errMsg(e)); } return; }
   if (a === 'editc') { return modal(`<h2>${rkLab(RK.d.kind).cand} 명단 고치기</h2><p class="sub">한 줄에 하나. 바꾸면 제척 지정이 풀립니다.</p><textarea id="rk-c" rows="8">${esc(RK.d.cands.join('\n'))}</textarea><div class="row" style="margin-top:12px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="setc2">저장</button></div>`); }
   if (a === 'editcrit') { modal(`<h2>배점표 고치기</h2>${rkCritHtml(RK.d.crit)}<div class="row" style="margin-top:12px"><span class="sp"></span><button data-act="close">취소</button><button class="pri" data-rk="setcrit">저장</button></div>`); return rkCritSum(); }
   if (a === 'setcrit') { try { const cr = rkReadCrit(); RK.d = await run(() => api('apiRankUpdate', BOOT.key, pid, { crit: cr.crit, trim: cr.trim }), '배점표를 저장했습니다.'); closeModal(); rkRender(); } catch (e) { toast(errMsg(e)); } return; }
