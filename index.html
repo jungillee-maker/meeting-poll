@@ -303,7 +303,7 @@ function renderRespond() {
   const d = R.d, L = R.L, t = T[L];
   $('#topx').innerHTML = `<button class="lang" data-act="big" aria-pressed="${document.body.classList.contains('big')}" title="${L === 'ko' ? '글자 크게 보기' : 'Larger text'}">${L === 'ko' ? '가+' : 'A+'}</button> <button class="lang" data-act="lang">${L === 'ko' ? 'English' : '한국어'}</button>`;
   document.documentElement.lang = L;
-  if (!d) return;
+  if (!d) { if (BOOT.test) testNote(); return; }
   head(d.poll.title, d.poll.purpose || '');
   const open = d.poll.status === 'open';
   const ed = !d.me || R.editing, dis = ed ? '' : ' disabled';
@@ -316,6 +316,13 @@ function renderRespond() {
     <div class="row savebar" style="margin-top:16px"><span class="sub">${R.dirty && d.me ? esc(t.unsaved) : ''}</span><span class="sp"></span>${ed ? `${d.me ? `<button data-act="cancel">${esc(t.cancel)}</button>` : ''}<button class="pri" data-act="save" ${R.busy ? 'disabled' : ''}>${esc(t.save)}</button>` : `<button class="pri" data-act="edit">${esc(t.editBtn)}</button>`}</div></section>` : '';
   $('#app').innerHTML = infoCard(d, L) + (d.poll.vis === 'owner' ? (form || '') + `<section class="card sub">${esc(t.ownerOnly)}</section>` : form ? `<div class="duo">${form}${results(d, L, false)}</div>` : results(d, L, false)) + `<p class="pv">${esc(t.privacy(d.contact || '', Math.round((d.keepDays || 180) / 30), d.poll.vis))}</p>`;
 }
+/* 시험 메일(t=TEST, rk=TEST-PREVIEW)의 버튼을 눌렀을 때 */
+function testNote() {
+  const ko = R.L === 'ko', v = BOOT.test === 'vote';
+  head(ko ? '시험 메일입니다' : 'This is a test email', '');
+  $('#app').innerHTML = `<div class="card empty">${ko ? `시험용이라 ${v ? '투표' : '응답'}할 수 없습니다.<br>실제 초대 메일에는 ${v ? '참여자' : '참석자'}별 전용 링크가 들어가 정상적으로 열립니다.` : `This is a preview, so you cannot ${v ? 'vote' : 'respond'} from it.<br>Actual invitations contain a personal link that opens normally.`}</div>`;
+}
+function testBoot(kind) { BOOT.test = kind; R.L = guessLang(); renderRespond(); execUrl().catch(() => {}); }
 async function loadRespond(first) {
   try {
     const d = await api('apiRespondGet', BOOT.token);
@@ -3287,6 +3294,7 @@ function rkBoot() {
   if (lv) { lvVoteBoot(lv[1], lv[2]); return true; }
   const lm = (q.get('lm') || '').match(/^([A-Za-z0-9]{4,20})\.([A-Za-z0-9]{6,40})$/);
   if (lm) { lvSessBoot(lm[1], lm[2]); return true; }
+  if (t === 'TESTPREVIEW') { testBoot('vote'); return true; }
   if (t) { rkVoteBoot(t); return true; }
   if (v) { rkViewBoot(v); return true; }
   return false;
@@ -3739,7 +3747,8 @@ function lvSelSync() { const c = $('#ls-cnt'), a = $('#ls-all'), n = (LV.S && LV
 
 /* ── 시작 ── */
 try { if (localStorage.getItem('mp-big') === '1') document.body.classList.add('big'); } catch (e) {}
-if (rkBoot()) {} else if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
+if (rkBoot()) {} else if (BOOT.mode === 'respond' && BOOT.token === 'TEST') testBoot('respond');
+else if (BOOT.mode === 'respond') { R.L = guessLang(); renderRespond(); loadRespond(true); setInterval(() => { if (!document.hidden && !R.busy) loadRespond(false); }, 8000); }
 else if (BOOT.mode === 'zoomcb') { head('Zoom 연결', ''); $('#app').innerHTML = '<div class="card empty">Zoom 연결 중…</div>'; (async () => { try { const u = await api('apiZoomCallback', BOOT.code, BOOT.state); $('#app').innerHTML = `<div class="card empty">Zoom 연결이 끝났습니다${u ? ` (${esc(u)})` : ''}. 이 창을 닫고 관리자 화면을 새로고침하세요.</div>`; } catch (e) { fail(e); } history.replaceState(null, '', location.pathname); })(); }
 else if (BOOT.mode === 'admin') { document.body.classList.add('adm'); BOOT.raw = BOOT.key; let s0 = ''; try { s0 = localStorage.getItem('mp-s-' + BOOT.raw) || ''; } catch (e) {} if (s0) BOOT.key = BOOT.raw + '.' + s0; adminGo('list'); bkLoad(); setInterval(() => { if (!document.hidden) refreshAdmin(); }, 8000); }
 else if (BOOT.mode === 'apply' && !DEPT_) renderApply();
